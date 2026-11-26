@@ -27,7 +27,7 @@ Notion story: "Gestión de clientes (RNC o cédula)" (Fase 1 · Base del sistema
 | ID | Task | Specs | Est. | Depends | Route | Status | Commit |
 |---|---|---|---|---|---|---|---|
 | T1 | Register decisions as ADRs | S1–S14 | 60 min | — | inline | done | 93e36fe |
-| T2 | Design the client list and the create/edit modal in Claude Design | S1, S3, S8, S14, S15 | 90 min | T1 | inline | pending | — |
+| T2 | Design the client list and the create/edit modal in Claude Design | S1, S3, S8, S14, S15 | 90 min | T1 | inline | done (canvas v105 approved) | 7536d72 |
 | T3 | Client schemas in `packages/shared` (document validation, fields, errors) + tests | S2, S4, S5, S10 | 90 min | T1 | inline | pending | — |
 | T4 | Tabla III (provincias and municipios) in `packages/shared` + tests | S6 | 90 min | T1 | inline | pending | — |
 | T5 | Mock routes `/api/clientes` + 20 seed clients + duplicate check + tests | S10, S12, S13 | 90 min | T3, T4 | inline | pending | — |
