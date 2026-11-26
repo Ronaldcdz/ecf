@@ -227,6 +227,19 @@ describe('clienteSchema: a saved client', () => {
     expect(clienteSchema.parse(saved)).toEqual(saved)
   })
 
+  // Review finding R3-saved-schema-type-length: the saved client follows the same
+  // document rule as the form, so inconsistent data from the API is caught.
+  it.each([
+    ['an RNC with 11 digits', 'rnc', '00112345678'],
+    ['a cédula with 9 digits', 'cedula', '101123456'],
+  ])('rejects a saved client with %s', (_label, documentType, documentNumber) => {
+    expect(clienteSchema.safeParse({ ...saved, documentType, documentNumber }).success).toBe(false)
+  })
+
+  it('rejects a saved client whose razón social is only spaces', () => {
+    expect(clienteSchema.safeParse({ ...saved, businessName: '   ' }).success).toBe(false)
+  })
+
   it('rejects a saved client whose id is not a UUID (ADR 0111)', () => {
     expect(clienteSchema.safeParse({ ...saved, id: '1' }).success).toBe(false)
   })

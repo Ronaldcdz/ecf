@@ -68,40 +68,53 @@ const clienteFields = z.object({
 const documentFields = clienteFields.pick({ documentType: true, documentNumber: true })
 
 /**
+ * The one document rule, shared by the form schema and the saved-client schema
+ * (review findings R2-001 and R3-saved-schema-type-length): not empty, digits only,
+ * and exactly the length of its type, taken from DOCUMENT_LENGTH.
+ */
+function checkDocument(
+  { documentType, documentNumber }: { documentType: DocumentType; documentNumber: string },
+  ctx: z.RefinementCtx,
+) {
+  const path = ['documentNumber']
+  if (documentNumber === '') {
+    ctx.addIssue({ code: 'custom', path, message: MESSAGES.documentEmpty[documentType] })
+  } else if (!DIGITS_ONLY.test(documentNumber)) {
+    ctx.addIssue({ code: 'custom', path, message: MESSAGES.documentDigits })
+  } else if (documentNumber.length !== DOCUMENT_LENGTH[documentType]) {
+    ctx.addIssue({ code: 'custom', path, message: MESSAGES.documentLength[documentType] })
+  }
+}
+
+/**
  * What the create/edit form sends; one schema for both (ADR 0097).
  * The length of the number depends on the document type, so it is checked on the whole object.
  * `when` makes that check run even if another field is missing or has the wrong type:
  * by default Zod 4 skips object-level checks after such an "aborting" issue
  * (a failed min/max/regex does not abort, so those never block it).
  */
-export const clienteInputSchema = clienteFields.superRefine(
-  ({ documentType, documentNumber }, ctx) => {
-    const path = ['documentNumber']
-    if (documentNumber === '') {
-      ctx.addIssue({ code: 'custom', path, message: MESSAGES.documentEmpty[documentType] })
-    } else if (!DIGITS_ONLY.test(documentNumber)) {
-      ctx.addIssue({ code: 'custom', path, message: MESSAGES.documentDigits })
-    } else if (documentNumber.length !== DOCUMENT_LENGTH[documentType]) {
-      ctx.addIssue({ code: 'custom', path, message: MESSAGES.documentLength[documentType] })
-    }
-  },
-  { when: (payload) => documentFields.safeParse(payload.value).success },
-)
+export const clienteInputSchema = clienteFields.superRefine(checkDocument, {
+  when: (payload) => documentFields.safeParse(payload.value).success,
+})
 
 export type ClienteInput = z.input<typeof clienteInputSchema>
 export type ClienteData = z.output<typeof clienteInputSchema>
 
 /** A saved client, as the API answers it: UUID id (ADR 0111), optional fields null when empty (ADR 0112). */
-export const clienteSchema = z.object({
-  id: z.uuid(),
-  documentType: z.enum(DOCUMENT_TYPES),
-  documentNumber: z.string().regex(/^(\d{9}|\d{11})$/),
-  businessName: z.string().min(1).max(BUSINESS_NAME_MAX),
-  email: z.email().max(EMAIL_MAX).nullable(),
-  address: z.string().max(ADDRESS_MAX).nullable(),
-  province: z.string().regex(TABLA_III_CODE).nullable(),
-  municipality: z.string().regex(TABLA_III_CODE).nullable(),
-})
+// The document follows the same rule as the form (checkDocument), so data from the
+// mock or the API whose length does not match its type is caught at the boundary.
+export const clienteSchema = z
+  .object({
+    id: z.uuid(),
+    documentType: z.enum(DOCUMENT_TYPES),
+    documentNumber: z.string(),
+    businessName: z.string().trim().min(1).max(BUSINESS_NAME_MAX),
+    email: z.email().max(EMAIL_MAX).nullable(),
+    address: z.string().max(ADDRESS_MAX).nullable(),
+    province: z.string().regex(TABLA_III_CODE).nullable(),
+    municipality: z.string().regex(TABLA_III_CODE).nullable(),
+  })
+  .superRefine(checkDocument)
 
 export type Cliente = z.infer<typeof clienteSchema>
 
