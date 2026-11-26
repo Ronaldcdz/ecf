@@ -16,7 +16,7 @@ La lista de clientes tiene que mostrar suficiente información para reconocer a 
 
 ## Decisión
 
-La lista muestra razón social, documento, correo, contacto y provincia, más un botón "Editar". Las filas van ordenadas por razón social de la A a la Z, sin paginación.
+La lista muestra razón social, documento, correo y provincia (el contacto se quitó, ADR 0102), más un botón "Editar". Las filas van ordenadas por razón social de la A a la Z, sin paginación.
 
 ## Por qué
 

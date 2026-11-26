@@ -9,17 +9,17 @@ Notion story: "Gestión de clientes (RNC o cédula)" (Fase 1 · Base del sistema
 - **S1** — Story criterion, verbatim from Notion: "Listar, crear, editar y buscar clientes".
 - **S2** — Story criterion, verbatim: "Validación de RNC (9 dígitos) o cédula (11 dígitos) con el esquema de packages/shared". Length only, digits only (Decision 7). A future API check of whether the document exists is out of scope.
 - **S3** — Story criterion, verbatim: "Estados de carga, vacío y error".
-- **S4** — Client fields (Decision 1, e-CF buyer fields 41–45, `docs/dgii/formato-e-cf-v1.0.pdf` p. 14): document type (RNC or cédula), document number, razón social, contact (max 80), email (max 80, valid format), address (max 100), provincia and municipio (6-digit Tabla III codes). País is not stored: DGII field 46 only applies to e-CF 46, not to 31–34 (L3).
+- **S4** — Client fields (Decision 1, e-CF buyer fields 41–45, `docs/dgii/formato-e-cf-v1.0.pdf` p. 14): document type (RNC or cédula), document number, razón social, email (max 80, valid format), address (max 100), provincia and municipio (6-digit Tabla III codes). País is not stored: DGII field 46 only applies to e-CF 46, not to 31–34 (L3). Contacto (field 41) is not stored either (L4).
 - **S5** — Required fields: document type, document number and razón social. Everything else is optional (Decision 13).
 - **S6** — Provincia and municipio are two linked dropdowns. The app stores the 6-digit codes. The Tabla III list lives in `packages/shared`, citing `docs/dgii/formato-e-cf-v1.0.pdf` p. 84 (Decision 2).
-- **S7** — Search runs in the browser. The list loads once and the page filters it as the user types, matching razón social, document number and email. Contact and provincia are list filters, not part of the text search; the control for each filter is defined in the T2 design (Decisions 3, 3b, L2).
+- **S7** — Search runs in the browser. The list loads once and the page filters it as the user types, matching razón social, document number and email. Provincia is a list filter, not part of the text search; its control is defined in the T2 design (Decisions 3, 3b, L2, L4).
 - **S8** — Create and edit happen in a `UModal` over the list (Decision 4).
 - **S9** — No removal of clients in this story (Decision 5).
 - **S10** — A duplicate document number is rejected. The form shows an error on the document field (Decision 6).
 - **S11** — The document input has a mask: the user types digits, dashes appear right after the digit that completes a group. RNC `1-01-12345-6`, cédula `001-1234567-8`. The mask follows the document type. The stored value is digits only. Own composable `useDocumentMask`, no new dependency (Decisions 7b, 8, 9).
 - **S12** — Mock API in `apps/web/server/api/clientes/`: `GET /api/clientes`, `POST /api/clientes`, `PUT /api/clientes/:id`. One Zod schema for create and update (Decision 10).
 - **S13** — The mock keeps clients in memory, seeded with 20 sample clients. Edits are lost when the dev server restarts (Decision 11).
-- **S14** — List columns: razón social, document, email, contact, provincia, plus an "Editar" button. Rows sorted by razón social, A to Z. No pagination (Decision 12).
+- **S14** — List columns: razón social, document, email, provincia, plus an "Editar" button. Rows sorted by razón social, A to Z. No pagination (Decision 12).
 - **S15** — The list and the modal are designed in Claude Design and approved before code (ADR 0023).
 
 ## Tasks
@@ -40,3 +40,4 @@ Notion story: "Gestión de clientes (RNC o cédula)" (Fase 1 · Base del sistema
 - **L1** (2026-11-25) — User request: "Clientes" (story "Gestión de clientes (RNC o cédula)"). Decisions 1–13 were taken one at a time in the conversation.
 - **L2** (2026-11-26) — User correction on Decision 3b (which columns the search matches). User: "The columns left is better to be filtered". Confirmed meaning: contact and provincia become filters instead of part of the text search. S7 rewritten; T2 (design) and T7 (list page) now include the filter controls. ADR 0089.
 - **L3** (2026-11-26) — Open item on país. User: "Is that a field for client?" then "Do we manage that kind of ecf?" then "1 remove it because we will add it when add ecf 46". DGII format p. 14, field 46 `<PaisComprador>` is code 0 (not applicable) for e-CF 31–34 and 3 (optional) only for 46. País removed from the client; S4 rewritten, assumption line deleted. ADR 0101.
+- **L4** (2026-11-26, T2) — Contacto filter design led to removing contacto. User: "Contacto should not be there because it's already included in the main search." (it was not; clarified), then "It should not match contacto. Actually, we should not save in the DB contacto as a field since it already includes name and phone number", then option "2" (remove), reason "let's add when we add support for more ecfs". Told that field 41 is code 3 (optional) for 31–34; user kept "2, use teh same one" = reason "keep the UI cleaner". S4, S7, S14 rewritten; only filter left is provincia. ADR 0102.

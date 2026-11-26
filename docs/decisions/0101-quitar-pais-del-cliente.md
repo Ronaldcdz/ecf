@@ -24,6 +24,6 @@ En palabras de Ronald: porque lo agregaremos cuando agreguemos el e-CF 46.
 
 ## Consecuencias
 
-- El cliente queda con ocho campos: tipo y número de documento, razón social, contacto, correo, dirección, provincia y municipio. Se actualizaron S4 y S5 del ODD y los ADR 0086 y 0100.
+- El cliente quedó con ocho campos (siete tras quitar el contacto, ADR 0102): tipo y número de documento, razón social, contacto, correo, dirección, provincia y municipio. Se actualizaron S4 y S5 del ODD y los ADR 0086 y 0100.
 - Cuando se decida emitir e-CF 46, hay que agregar `pais` (máximo 60 caracteres) al esquema de `packages/shared`, al formulario y al mock, y registrar la decisión.
 - Desaparece el punto abierto del ODD sobre el valor por defecto del país.

@@ -7,7 +7,7 @@
 
 ## Contexto
 
-El cliente tiene ocho campos (ADR 0086 y 0101). Había que decidir cuáles son obligatorios al crear o editar un cliente.
+El cliente tiene siete campos (ADR 0086, 0101 y 0102). Había que decidir cuáles son obligatorios al crear o editar un cliente.
 
 ## Opciones consideradas
 
@@ -25,6 +25,6 @@ En palabras de Ronald: cuantos menos campos obligatorios, mejor.
 
 ## Consecuencias
 
-- Los esquemas de `packages/shared` marcan como opcionales contacto, correo, dirección, provincia y municipio. El correo, si se escribe, debe tener un formato válido (máximo 80 caracteres).
+- Los esquemas de `packages/shared` marcan como opcionales correo, dirección, provincia y municipio. El correo, si se escribe, debe tener un formato válido (máximo 80 caracteres).
 - Un cliente sin correo ni dirección no se podrá contactar desde el sistema; si una factura futura lo necesita, hay que revisar esta decisión.
 - Los tests de T3 cubren crear un cliente solo con los tres campos obligatorios.
