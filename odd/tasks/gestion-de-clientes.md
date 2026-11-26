@@ -1,0 +1,42 @@
+# Gestión de clientes (RNC o cédula)
+
+Objective: list, create, edit and search clients in the `clientes` layer, with a typed API client over mock routes.
+Branch: `feat/gestion-de-clientes` · Delivery: one PR for the story · Test runners: Vitest (`bun run test`) and Playwright (`bun run test:e2e`).
+Notion story: "Gestión de clientes (RNC o cédula)" (Fase 1 · Base del sistema).
+
+## Specs
+
+- **S1** — Story criterion, verbatim from Notion: "Listar, crear, editar y buscar clientes".
+- **S2** — Story criterion, verbatim: "Validación de RNC (9 dígitos) o cédula (11 dígitos) con el esquema de packages/shared". Length only, digits only (Decision 7). A future API check of whether the document exists is out of scope.
+- **S3** — Story criterion, verbatim: "Estados de carga, vacío y error".
+- **S4** — Client fields (Decision 1, e-CF buyer fields 41–45, `docs/dgii/formato-e-cf-v1.0.pdf` p. 14): document type (RNC or cédula), document number, razón social, contact (max 80), email (max 80, valid format), address (max 100), provincia and municipio (6-digit Tabla III codes). País is not stored: DGII field 46 only applies to e-CF 46, not to 31–34 (L3).
+- **S5** — Required fields: document type, document number and razón social. Everything else is optional (Decision 13).
+- **S6** — Provincia and municipio are two linked dropdowns. The app stores the 6-digit codes. The Tabla III list lives in `packages/shared`, citing `docs/dgii/formato-e-cf-v1.0.pdf` p. 84 (Decision 2).
+- **S7** — Search runs in the browser. The list loads once and the page filters it as the user types, matching razón social, document number and email. Contact and provincia are list filters, not part of the text search; the control for each filter is defined in the T2 design (Decisions 3, 3b, L2).
+- **S8** — Create and edit happen in a `UModal` over the list (Decision 4).
+- **S9** — No removal of clients in this story (Decision 5).
+- **S10** — A duplicate document number is rejected. The form shows an error on the document field (Decision 6).
+- **S11** — The document input has a mask: the user types digits, dashes appear right after the digit that completes a group. RNC `1-01-12345-6`, cédula `001-1234567-8`. The mask follows the document type. The stored value is digits only. Own composable `useDocumentMask`, no new dependency (Decisions 7b, 8, 9).
+- **S12** — Mock API in `apps/web/server/api/clientes/`: `GET /api/clientes`, `POST /api/clientes`, `PUT /api/clientes/:id`. One Zod schema for create and update (Decision 10).
+- **S13** — The mock keeps clients in memory, seeded with 20 sample clients. Edits are lost when the dev server restarts (Decision 11).
+- **S14** — List columns: razón social, document, email, contact, provincia, plus an "Editar" button. Rows sorted by razón social, A to Z. No pagination (Decision 12).
+- **S15** — The list and the modal are designed in Claude Design and approved before code (ADR 0023).
+
+## Tasks
+
+| ID | Task | Specs | Est. | Depends | Route | Status | Commit |
+|---|---|---|---|---|---|---|---|
+| T1 | Register decisions as ADRs | S1–S14 | 60 min | — | inline | pending | — |
+| T2 | Design the client list and the create/edit modal in Claude Design | S1, S3, S8, S14, S15 | 90 min | T1 | inline | pending | — |
+| T3 | Client schemas in `packages/shared` (document validation, fields, errors) + tests | S2, S4, S5, S10 | 90 min | T1 | inline | pending | — |
+| T4 | Tabla III (provincias and municipios) in `packages/shared` + tests | S6 | 90 min | T1 | inline | pending | — |
+| T5 | Mock routes `/api/clientes` + 20 seed clients + duplicate check + tests | S10, S12, S13 | 90 min | T3, T4 | inline | pending | — |
+| T6 | `useClientes` composable + `useDocumentMask` + tests | S1, S11 | 90 min | T3, T5 | inline | pending | — |
+| T7 | List page: table, search, loading/empty/error states + E2E | S1, S3, S7, S14 | 120 min | T2, T6 | inline | pending | — |
+| T8 | Create/edit modal: form, mask, linked dropdowns, errors + E2E | S1, S2, S5, S6, S8, S10, S11 | 120 min | T2, T6, T7 | inline | pending | — |
+
+## Log
+
+- **L1** (2026-11-25) — User request: "Clientes" (story "Gestión de clientes (RNC o cédula)"). Decisions 1–13 were taken one at a time in the conversation.
+- **L2** (2026-11-26) — User correction on Decision 3b (which columns the search matches). User: "The columns left is better to be filtered". Confirmed meaning: contact and provincia become filters instead of part of the text search. S7 rewritten; T2 (design) and T7 (list page) now include the filter controls. ADR 0089.
+- **L3** (2026-11-26) — Open item on país. User: "Is that a field for client?" then "Do we manage that kind of ecf?" then "1 remove it because we will add it when add ecf 46". DGII format p. 14, field 46 `<PaisComprador>` is code 0 (not applicable) for e-CF 31–34 and 3 (optional) only for 46. País removed from the client; S4 rewritten, assumption line deleted. ADR 0101.
