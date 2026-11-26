@@ -1,0 +1,113 @@
+import { z } from 'zod'
+import type { ValidationErrors } from '../errors'
+
+export const DOCUMENT_TYPES = ['rnc', 'cedula'] as const
+export type DocumentType = (typeof DOCUMENT_TYPES)[number]
+
+// DGII field 38 <RNCComprador>: length "9 u 11", type NUM (docs/dgii/formato-e-cf-v1.0.pdf p. 13).
+// Story criterion S2: RNC has 9 digits, cédula 11. Only length and digits, no check digit (ADR 0093).
+const DOCUMENT_LENGTH: Record<DocumentType, number> = { rnc: 9, cedula: 11 }
+
+// Limits of the buyer fields, DGII formato-e-cf-v1.0.pdf p. 14:
+// 40 razón social 150, 42 correo 80, 43 dirección 100, 44-45 provincia/municipio 6-digit Tabla III codes.
+const BUSINESS_NAME_MAX = 150
+const EMAIL_MAX = 80
+const ADDRESS_MAX = 100
+const TABLA_III_CODE = /^\d{6}$/
+const DIGITS_ONLY = /^\d+$/
+
+const MESSAGES = {
+  documentType: 'Elige el tipo de documento',
+  documentNumber: 'Escribe el número de documento',
+  documentEmpty: { rnc: 'Escribe el RNC', cedula: 'Escribe la cédula' },
+  documentLength: {
+    rnc: 'El RNC debe tener 9 dígitos',
+    cedula: 'La cédula debe tener 11 dígitos',
+  },
+  documentDigits: 'Escribe solo números',
+  documentDuplicate: {
+    rnc: 'Ya existe un cliente con este RNC.',
+    cedula: 'Ya existe un cliente con esta cédula.',
+  },
+  businessName: 'Escribe la razón social',
+  businessNameMax: `La razón social no puede pasar de ${BUSINESS_NAME_MAX} caracteres`,
+  email: 'Escribe un correo válido',
+  emailMax: `El correo no puede pasar de ${EMAIL_MAX} caracteres`,
+  addressMax: `La dirección no puede pasar de ${ADDRESS_MAX} caracteres`,
+  province: 'Elige una provincia válida',
+  municipality: 'Elige un municipio válido',
+} as const
+
+// An empty optional field is saved as null (ADR 0112): spaces around are removed,
+// and "" or only spaces become null.
+function emptyToNull(value: string | null | undefined): string | null {
+  if (value == null) return null
+  const trimmed = value.trim()
+  return trimmed === '' ? null : trimmed
+}
+
+// ZodType<Output, Input>: the inner schema must take a string in and give a string out.
+function optionalText<T extends z.ZodType<string, string>>(schema: T) {
+  return z.string().nullish().transform(emptyToNull).pipe(schema.nullable())
+}
+
+const clienteFields = z.object({
+  documentType: z.enum(DOCUMENT_TYPES, { error: MESSAGES.documentType }),
+  documentNumber: z.string({ error: MESSAGES.documentNumber }).trim(),
+  businessName: z
+    .string({ error: MESSAGES.businessName })
+    .trim()
+    .min(1, MESSAGES.businessName)
+    .max(BUSINESS_NAME_MAX, MESSAGES.businessNameMax),
+  email: optionalText(z.email({ error: MESSAGES.email }).max(EMAIL_MAX, MESSAGES.emailMax)),
+  address: optionalText(z.string().max(ADDRESS_MAX, MESSAGES.addressMax)),
+  province: optionalText(z.string().regex(TABLA_III_CODE, MESSAGES.province)),
+  municipality: optionalText(z.string().regex(TABLA_III_CODE, MESSAGES.municipality)),
+})
+
+const documentFields = clienteFields.pick({ documentType: true, documentNumber: true })
+
+/**
+ * What the create/edit form sends; one schema for both (ADR 0097).
+ * The length of the number depends on the document type, so it is checked on the whole object.
+ * `when` makes that check run even if another field is missing or has the wrong type:
+ * by default Zod 4 skips object-level checks after such an "aborting" issue
+ * (a failed min/max/regex does not abort, so those never block it).
+ */
+export const clienteInputSchema = clienteFields.superRefine(
+  ({ documentType, documentNumber }, ctx) => {
+    const path = ['documentNumber']
+    if (documentNumber === '') {
+      ctx.addIssue({ code: 'custom', path, message: MESSAGES.documentEmpty[documentType] })
+    } else if (!DIGITS_ONLY.test(documentNumber)) {
+      ctx.addIssue({ code: 'custom', path, message: MESSAGES.documentDigits })
+    } else if (documentNumber.length !== DOCUMENT_LENGTH[documentType]) {
+      ctx.addIssue({ code: 'custom', path, message: MESSAGES.documentLength[documentType] })
+    }
+  },
+  { when: (payload) => documentFields.safeParse(payload.value).success },
+)
+
+export type ClienteInput = z.input<typeof clienteInputSchema>
+export type ClienteData = z.output<typeof clienteInputSchema>
+
+/** A saved client, as the API answers it: UUID id (ADR 0111), optional fields null when empty (ADR 0112). */
+export const clienteSchema = z.object({
+  id: z.uuid(),
+  documentType: z.enum(DOCUMENT_TYPES),
+  documentNumber: z.string().regex(/^(\d{9}|\d{11})$/),
+  businessName: z.string().min(1).max(BUSINESS_NAME_MAX),
+  email: z.email().max(EMAIL_MAX).nullable(),
+  address: z.string().max(ADDRESS_MAX).nullable(),
+  province: z.string().regex(TABLA_III_CODE).nullable(),
+  municipality: z.string().regex(TABLA_III_CODE).nullable(),
+})
+
+export type Cliente = z.infer<typeof clienteSchema>
+
+export const clientesSchema = z.array(clienteSchema)
+
+/** The 400 answer when the document number already belongs to another client (ADR 0092). */
+export function duplicateDocumentErrors(documentType: DocumentType): ValidationErrors {
+  return { documentNumber: [MESSAGES.documentDuplicate[documentType]] }
+}
