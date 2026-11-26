@@ -3,11 +3,11 @@
 - **Fecha:** 2026-11-26
 - **Estado:** aceptada
 - **Decidido por:** Ronald Cadiz
-- **Referencias:** `odd/tasks/gestion-de-clientes.md` (S4, S5, Decisión 1); `docs/dgii/formato-e-cf-v1.0.pdf` p. 14 (campos 41–45 del comprador); [0101](0101-quitar-pais-del-cliente.md), [0102](0102-quitar-contacto-del-cliente.md); tarea de Notion "T1 Register decisions as ADRs"
+- **Referencias:** `odd/tasks/gestion-de-clientes.md` (S4, S5, Decisión 1); `docs/dgii/formato-e-cf-v1.0.pdf` pp. 13–14 (campos 38, 40 y 42–45 del comprador); [0101](0101-quitar-pais-del-cliente.md), [0102](0102-quitar-contacto-del-cliente.md); tarea de Notion "T1 Register decisions as ADRs"
 
 ## Contexto
 
-La historia "Gestión de clientes (RNC o cédula)" necesita definir qué datos guarda un cliente. El formato e-CF de la DGII define los datos del comprador (campos 41–45 que aplican a los e-CF 31, 32, 33 y 34), y la factura los tomará del cliente. Había que decidir cuántos de esos datos guardar.
+La historia "Gestión de clientes (RNC o cédula)" necesita definir qué datos guarda un cliente. El formato e-CF de la DGII define los datos del comprador (campos 38, 40 y 42–45 que aplican a los e-CF 31, 32, 33 y 34), y la factura los tomará del cliente. Había que decidir cuántos de esos datos guardar.
 
 ## Opciones consideradas
 
