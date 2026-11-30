@@ -2,6 +2,7 @@
 // The clients list (S1, S3, S7, S14). Container component: it owns the search and the filter,
 // asks `useClientes` for the data and chooses which state to show. The pieces it shows are
 // presentational (ClientesToolbar, ClientesTable, ClientesCards, ClientesSkeleton).
+import type { Cliente } from '@ecf/shared'
 import {
   ALL_PROVINCES,
   filterClientes,
@@ -47,6 +48,20 @@ onMounted(() => {
   if (status.value === 'idle') void load()
 })
 
+// The modal is for a new client, or for the one being edited (S8).
+const modalOpen = ref(false)
+const editing = ref<Cliente>()
+
+function openCreate() {
+  editing.value = undefined
+  modalOpen.value = true
+}
+
+function openEdit(cliente: Cliente) {
+  editing.value = cliente
+  modalOpen.value = true
+}
+
 function clearFilters() {
   search.value = ''
   province.value = ALL_PROVINCES
@@ -61,6 +76,7 @@ function clearFilters() {
       v-model:province="province"
       :filters-active="filtersActive"
       @clear="clearFilters"
+      @create="openCreate"
     />
 
     <ClientesSkeleton v-if="isLoading" />
@@ -89,7 +105,9 @@ function clearFilters() {
       icon="i-lucide-users"
       title="Aún no tienes clientes"
       description="Agrega tu primer cliente para poder emitirle facturas."
-      :actions="[{ label: 'Nuevo cliente', icon: 'i-lucide-plus' }]"
+      :actions="[
+        { label: 'Nuevo cliente', icon: 'i-lucide-plus', onClick: openCreate },
+      ]"
     />
 
     <UEmpty
@@ -111,8 +129,14 @@ function clearFilters() {
       <p class="text-sm text-muted">
         {{ listCountText(filtered.length, clientes.length) }}
       </p>
-      <ClientesTable :clientes="filtered" class="hidden md:block" />
-      <ClientesCards :clientes="filtered" class="md:hidden" />
+      <ClientesTable
+        :clientes="filtered"
+        class="hidden md:block"
+        @edit="openEdit"
+      />
+      <ClientesCards :clientes="filtered" class="md:hidden" @edit="openEdit" />
     </template>
+
+    <ClienteFormModal v-model:open="modalOpen" :cliente="editing" />
   </div>
 </template>

@@ -8,9 +8,20 @@
 import type { Page, Route } from '@playwright/test'
 import { expect, test } from '@nuxt/test-utils/playwright'
 import { signIn } from '../../../playwright/sign-in'
+import { SEED_CLIENTES } from '../../../server/utils/clientes-seed'
 
-test.beforeEach(async ({ context, baseURL }) => {
+// The mock API keeps its clients in memory while the dev server runs, and the modal tests create
+// and edit clients on that same server. So these tests do not depend on the mock's state: the
+// list route answers the seed (ADR 0098) through Playwright, and each test that needs another
+// answer registers its own route, which Playwright tries first.
+const answerSeed = (route: Route) =>
+  route.request().method() === 'GET'
+    ? route.fulfill({ json: SEED_CLIENTES })
+    : route.fallback()
+
+test.beforeEach(async ({ context, baseURL, page }) => {
   await signIn(context, baseURL)
+  await page.route(LIST_URL, answerSeed)
 })
 
 const LIST_URL = '**/api/clientes'
@@ -33,7 +44,7 @@ function holdList(page: Page) {
   const released = new Promise<void>((resolve) => (release = resolve))
   const ready = page.route(LIST_URL, async (route: Route) => {
     await released
-    await route.continue()
+    await route.fallback() // the seed answer of `beforeEach`
   })
   return { release, ready }
 }
@@ -247,9 +258,9 @@ test.describe('desktop', () => {
     page,
     goto,
   }) => {
-    await page.route(LIST_URL, (route) =>
-      route.fulfill({ status: 500, json: { message: 'boom' } }),
-    )
+    const failing = (route: Route) =>
+      route.fulfill({ status: 500, json: { message: 'boom' } })
+    await page.route(LIST_URL, failing)
     await goto('/clientes', { waitUntil: 'hydration' })
 
     const alert = page.getByRole('alert')
@@ -260,7 +271,7 @@ test.describe('desktop', () => {
     await expect(page.getByRole('table')).toHaveCount(0)
 
     // The server comes back: the same page, with no reload, shows the list.
-    await page.unroute(LIST_URL)
+    await page.unroute(LIST_URL, failing)
     await alert.getByRole('button', { name: 'Reintentar' }).click()
 
     await expect(page.getByRole('table')).toBeVisible()
@@ -275,7 +286,7 @@ test.describe('desktop', () => {
     let calls = 0
     await page.route(LIST_URL, async (route) => {
       calls++
-      await route.continue()
+      await route.fallback() // the seed answer of `beforeEach`
     })
     await goto('/clientes', { waitUntil: 'hydration' })
     await expect(rows(page)).toHaveCount(20)
