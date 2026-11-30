@@ -14,6 +14,15 @@ export type {
   DocumentType,
 } from './clientes/cliente'
 export {
+  isMunicipalityCode,
+  isProvinceCode,
+  MUNICIPALITIES,
+  municipalitiesOf,
+  municipalityBelongsTo,
+  PROVINCES,
+} from './clientes/tabla-iii'
+export type { TablaIIIEntry } from './clientes/tabla-iii'
+export {
   errorMessageSchema,
   validationErrorsFrom,
   validationErrorsSchema,

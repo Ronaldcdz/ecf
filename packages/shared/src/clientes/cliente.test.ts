@@ -37,8 +37,8 @@ describe('clienteInputSchema: a valid client', () => {
       ...minimal,
       email: 'compras@progreso.ejemplo',
       address: 'Av. Constitución 45',
-      province: '210000',
-      municipality: '210101',
+      province: '320000',
+      municipality: '320100',
     }
     expect(clienteInputSchema.parse(full)).toEqual(full)
   })
@@ -72,7 +72,11 @@ describe('clienteInputSchema: document number', () => {
 
   it('accepts a cédula of exactly 11 digits', () => {
     expect(
-      errorsFor({ ...minimal, documentType: 'cedula', documentNumber: '03104589216' }),
+      errorsFor({
+        ...minimal,
+        documentType: 'cedula',
+        documentNumber: '03104589216',
+      }),
     ).toEqual({})
   })
 
@@ -92,12 +96,16 @@ describe('clienteInputSchema: document number', () => {
     ['9 digits (an RNC)', '101123456'],
   ])('rejects a cédula with %s', (_label, documentNumber) => {
     expect(
-      errorsFor({ ...minimal, documentType: 'cedula', documentNumber }).documentNumber,
+      errorsFor({ ...minimal, documentType: 'cedula', documentNumber })
+        .documentNumber,
     ).toEqual(['La cédula debe tener 11 dígitos'])
   })
 
   it.each([
-    ['dashes (the mask only shows them; the value is digits only, ADR 0094)', '1-01-12345-6'],
+    [
+      'dashes (the mask only shows them; the value is digits only, ADR 0094)',
+      '1-01-12345-6',
+    ],
     ['letters', '10112345A'],
     ['a space inside', '1011 23456'],
   ])('rejects a number with %s', (_label, documentNumber) => {
@@ -107,12 +115,21 @@ describe('clienteInputSchema: document number', () => {
   })
 
   it('removes spaces around the number before checking it', () => {
-    const result = clienteInputSchema.parse({ ...minimal, documentNumber: ' 101123456 ' })
+    const result = clienteInputSchema.parse({
+      ...minimal,
+      documentNumber: ' 101123456 ',
+    })
     expect(result.documentNumber).toBe('101123456')
   })
 
   it('still checks the number when another field is missing, so every error shows at once', () => {
-    expect(errorsFor({ ...minimal, businessName: undefined, documentNumber: '1011' })).toEqual({
+    expect(
+      errorsFor({
+        ...minimal,
+        businessName: undefined,
+        documentNumber: '1011',
+      }),
+    ).toEqual({
       businessName: ['Escribe la razón social'],
       documentNumber: ['El RNC debe tener 9 dígitos'],
     })
@@ -122,16 +139,20 @@ describe('clienteInputSchema: document number', () => {
     ['rnc', 'Escribe el RNC'],
     ['cedula', 'Escribe la cédula'],
   ])('asks for the number when it is empty (%s)', (documentType, message) => {
-    expect(errorsFor({ ...minimal, documentType, documentNumber: '' }).documentNumber).toEqual([
-      message,
-    ])
+    expect(
+      errorsFor({ ...minimal, documentType, documentNumber: '' })
+        .documentNumber,
+    ).toEqual([message])
   })
 })
 
 // DGII field 40 <RazonSocialComprador>: up to 150 characters (formato-e-cf-v1.0.pdf p. 14).
 describe('clienteInputSchema: razón social', () => {
   it('removes spaces around it', () => {
-    const result = clienteInputSchema.parse({ ...minimal, businessName: '  Laura Méndez  ' })
+    const result = clienteInputSchema.parse({
+      ...minimal,
+      businessName: '  Laura Méndez  ',
+    })
     expect(result.businessName).toBe('Laura Méndez')
   })
 
@@ -139,17 +160,20 @@ describe('clienteInputSchema: razón social', () => {
     ['missing', undefined],
     ['empty', ''],
     ['only spaces', '   '],
-  ])('is required: rejects a razón social that is %s (ADR 0100)', (_label, businessName) => {
-    expect(errorsFor({ ...minimal, businessName }).businessName).toEqual([
-      'Escribe la razón social',
-    ])
-  })
+  ])(
+    'is required: rejects a razón social that is %s (ADR 0100)',
+    (_label, businessName) => {
+      expect(errorsFor({ ...minimal, businessName }).businessName).toEqual([
+        'Escribe la razón social',
+      ])
+    },
+  )
 
   it('accepts 150 characters and rejects 151', () => {
     expect(errorsFor({ ...minimal, businessName: 'a'.repeat(150) })).toEqual({})
-    expect(errorsFor({ ...minimal, businessName: 'a'.repeat(151) }).businessName).toEqual([
-      'La razón social no puede pasar de 150 caracteres',
-    ])
+    expect(
+      errorsFor({ ...minimal, businessName: 'a'.repeat(151) }).businessName,
+    ).toEqual(['La razón social no puede pasar de 150 caracteres'])
   })
 })
 
@@ -158,9 +182,19 @@ describe('clienteInputSchema: empty optional fields become null', () => {
   it.each(['email', 'address', 'province', 'municipality'])(
     'saves an empty or blank %s as null',
     (field) => {
-      expect(clienteInputSchema.parse({ ...minimal, [field]: '' })[field as 'email']).toBeNull()
-      expect(clienteInputSchema.parse({ ...minimal, [field]: '   ' })[field as 'email']).toBeNull()
-      expect(clienteInputSchema.parse({ ...minimal, [field]: null })[field as 'email']).toBeNull()
+      expect(
+        clienteInputSchema.parse({ ...minimal, [field]: '' })[field as 'email'],
+      ).toBeNull()
+      expect(
+        clienteInputSchema.parse({ ...minimal, [field]: '   ' })[
+          field as 'email'
+        ],
+      ).toBeNull()
+      expect(
+        clienteInputSchema.parse({ ...minimal, [field]: null })[
+          field as 'email'
+        ],
+      ).toBeNull()
     },
   )
 })
@@ -168,7 +202,10 @@ describe('clienteInputSchema: empty optional fields become null', () => {
 // DGII field 42 <CorreoComprador>: valid email, up to 80 characters (formato-e-cf-v1.0.pdf p. 14).
 describe('clienteInputSchema: email', () => {
   it('removes spaces around it', () => {
-    const result = clienteInputSchema.parse({ ...minimal, email: ' info@cliente.ejemplo ' })
+    const result = clienteInputSchema.parse({
+      ...minimal,
+      email: ' info@cliente.ejemplo ',
+    })
     expect(result.email).toBe('info@cliente.ejemplo')
   })
 
@@ -177,15 +214,19 @@ describe('clienteInputSchema: email', () => {
     ['no domain', 'correo@'],
     ['a space inside', 'in fo@cliente.ejemplo'],
   ])('rejects an email with %s', (_label, email) => {
-    expect(errorsFor({ ...minimal, email }).email).toEqual(['Escribe un correo válido'])
+    expect(errorsFor({ ...minimal, email }).email).toEqual([
+      'Escribe un correo válido',
+    ])
   })
 
   it('accepts 80 characters and rejects 81', () => {
     const domain = '@cliente.ejemplo' // 16 characters
-    expect(errorsFor({ ...minimal, email: 'a'.repeat(64) + domain })).toEqual({})
-    expect(errorsFor({ ...minimal, email: 'a'.repeat(65) + domain }).email).toEqual([
-      'El correo no puede pasar de 80 caracteres',
-    ])
+    expect(errorsFor({ ...minimal, email: 'a'.repeat(64) + domain })).toEqual(
+      {},
+    )
+    expect(
+      errorsFor({ ...minimal, email: 'a'.repeat(65) + domain }).email,
+    ).toEqual(['El correo no puede pasar de 80 caracteres'])
   })
 })
 
@@ -193,23 +234,71 @@ describe('clienteInputSchema: email', () => {
 describe('clienteInputSchema: address', () => {
   it('accepts 100 characters and rejects 101', () => {
     expect(errorsFor({ ...minimal, address: 'a'.repeat(100) })).toEqual({})
-    expect(errorsFor({ ...minimal, address: 'a'.repeat(101) }).address).toEqual([
-      'La dirección no puede pasar de 100 caracteres',
-    ])
+    expect(errorsFor({ ...minimal, address: 'a'.repeat(101) }).address).toEqual(
+      ['La dirección no puede pasar de 100 caracteres'],
+    )
   })
 })
 
-// DGII fields 44 and 45: 6-digit codes from Tabla III (formato-e-cf-v1.0.pdf p. 14).
-// Whether a code really exists in Tabla III is checked in T4.
+// DGII fields 44 and 45: codes from Tabla III (formato-e-cf-v1.0.pdf p. 14). Only provincias and
+// municipios are stored, not distritos municipales (ADR 0114). The form links the two dropdowns
+// (S6); the schema keeps the same rule for any other caller, such as the API.
 describe('clienteInputSchema: provincia and municipio codes', () => {
   it.each([
     ['5 digits', '21000'],
     ['7 digits', '2100000'],
     ['a name instead of a code', 'Santiago'],
+    ['6 digits that are not in Tabla III', '999900'],
   ])('rejects codes with %s', (_label, code) => {
     const errors = errorsFor({ ...minimal, province: code, municipality: code })
     expect(errors.province).toEqual(['Elige una provincia válida'])
     expect(errors.municipality).toEqual(['Elige un municipio válido'])
+  })
+
+  it('rejects a municipio code used as provincia, and a provincia code used as municipio', () => {
+    const errors = errorsFor({
+      ...minimal,
+      province: '320100',
+      municipality: '320000',
+    })
+    expect(errors.province).toEqual(['Elige una provincia válida'])
+    expect(errors.municipality).toEqual(['Elige un municipio válido'])
+  })
+
+  it('rejects a distrito municipal as municipio (ADR 0114)', () => {
+    const errors = errorsFor({
+      ...minimal,
+      province: '320000',
+      municipality: '320101',
+    })
+    expect(errors.municipality).toEqual(['Elige un municipio válido'])
+  })
+
+  it('accepts a municipio that belongs to the chosen provincia', () => {
+    expect(
+      errorsFor({ ...minimal, province: '320000', municipality: '320100' }),
+    ).toEqual({})
+  })
+
+  it('accepts a provincia without a municipio', () => {
+    expect(errorsFor({ ...minimal, province: '320000' })).toEqual({})
+  })
+
+  it('rejects a municipio from another provincia (review R3-municipality-province-link)', () => {
+    const errors = errorsFor({
+      ...minimal,
+      province: '180000',
+      municipality: '320100',
+    })
+    expect(errors.municipality).toEqual([
+      'El municipio no pertenece a la provincia',
+    ])
+    expect(errors.province).toBeUndefined()
+  })
+
+  it('rejects a municipio without a provincia', () => {
+    const errors = errorsFor({ ...minimal, municipality: '320100' })
+    expect(errors.municipality).toEqual(['Elige primero la provincia'])
   })
 })
 
@@ -232,12 +321,20 @@ describe('clienteSchema: a saved client', () => {
   it.each([
     ['an RNC with 11 digits', 'rnc', '00112345678'],
     ['a cédula with 9 digits', 'cedula', '101123456'],
-  ])('rejects a saved client with %s', (_label, documentType, documentNumber) => {
-    expect(clienteSchema.safeParse({ ...saved, documentType, documentNumber }).success).toBe(false)
-  })
+  ])(
+    'rejects a saved client with %s',
+    (_label, documentType, documentNumber) => {
+      expect(
+        clienteSchema.safeParse({ ...saved, documentType, documentNumber })
+          .success,
+      ).toBe(false)
+    },
+  )
 
   it('rejects a saved client whose razón social is only spaces', () => {
-    expect(clienteSchema.safeParse({ ...saved, businessName: '   ' }).success).toBe(false)
+    expect(
+      clienteSchema.safeParse({ ...saved, businessName: '   ' }).success,
+    ).toBe(false)
   })
 
   it('rejects a saved client whose id is not a UUID (ADR 0111)', () => {
@@ -248,6 +345,24 @@ describe('clienteSchema: a saved client', () => {
     const withoutEmail: Record<string, unknown> = { ...saved }
     delete withoutEmail.email
     expect(clienteSchema.safeParse(withoutEmail).success).toBe(false)
+  })
+
+  // Review finding R3-municipality-province-link: data from the API follows the same
+  // location rule as the form.
+  it('accepts a saved client whose municipio belongs to its provincia', () => {
+    const located = { ...saved, province: '320000', municipality: '320100' }
+    expect(clienteSchema.parse(located)).toEqual(located)
+  })
+
+  it.each([
+    ['a municipio from another provincia', '180000', '320100'],
+    ['a municipio without a provincia', null, '320100'],
+    ['a distrito municipal as municipio', '320000', '320101'],
+    ['a provincia that is not in Tabla III', '999900', null],
+  ])('rejects a saved client with %s', (_label, province, municipality) => {
+    expect(
+      clienteSchema.safeParse({ ...saved, province, municipality }).success,
+    ).toBe(false)
   })
 
   it('accepts the list of clients the API answers with', () => {
