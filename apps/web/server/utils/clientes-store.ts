@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import {
   clienteInputSchema,
   duplicateDocumentErrors,
+  sortClientes,
   validationErrorsFrom,
 } from '@ecf/shared'
 import type { Cliente, ErrorMessage, ValidationErrors } from '@ecf/shared'
@@ -54,13 +55,9 @@ export function createClientesStore(seed: readonly Cliente[]): ClientesStore {
   }
 
   return {
-    // Sorted by razón social, A to Z (S14). `localeCompare('es')` ignores accents and case,
-    // so "Ávila" sits with the A's. A copy is returned so the caller cannot change the list.
+    // Sorted by razón social, A to Z (S14), with the rule shared with the browser (ADR 0117).
     list() {
-      const sorted = [...clientes].sort((a, b) =>
-        a.businessName.localeCompare(b.businessName, 'es'),
-      )
-      return { status: 200, body: sorted }
+      return { status: 200, body: sortClientes(clientes) }
     },
 
     create(body) {

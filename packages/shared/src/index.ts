@@ -6,6 +6,7 @@ export {
   clientesSchema,
   DOCUMENT_TYPES,
   duplicateDocumentErrors,
+  sortClientes,
 } from './clientes/cliente'
 export type {
   Cliente,

@@ -6,6 +6,7 @@ import {
   clienteSchema,
   clientesSchema,
   duplicateDocumentErrors,
+  sortClientes,
 } from './cliente'
 
 // A valid client with only the three required fields (ADR 0100).
@@ -388,5 +389,58 @@ describe('duplicateDocumentErrors', () => {
   it('has the same { campo: [mensajes] } shape as the other validation errors', () => {
     const shape = z.record(z.string(), z.array(z.string()))
     expect(shape.safeParse(duplicateDocumentErrors('rnc')).success).toBe(true)
+  })
+})
+
+// S14: rows sorted by razón social, A to Z. The server and the browser use this one function
+// (ADR 0117), so the list stays in the same order after a create or an edit without a second call.
+describe('sortClientes', () => {
+  const base = {
+    id: '3f2b8c1e-4d5a-4b6c-9d7e-8f9a0b1c2d3e',
+    documentType: 'rnc' as const,
+    documentNumber: '101123456',
+    email: null,
+    address: null,
+    province: null,
+    municipality: null,
+  }
+  const named = (businessName: string) => ({ ...base, businessName })
+
+  it('puts the razón sociales in A to Z order', () => {
+    const sorted = sortClientes([
+      named('Zapatería'),
+      named('Banco'),
+      named('Café'),
+    ])
+    expect(sorted.map((c) => c.businessName)).toEqual([
+      'Banco',
+      'Café',
+      'Zapatería',
+    ])
+  })
+
+  it('sorts a letter with an accent next to its plain letter, and ignores case', () => {
+    const sorted = sortClientes([
+      named('Zeta'),
+      named('ávila'),
+      named('Alfa'),
+      named('Beta'),
+    ])
+    expect(sorted.map((c) => c.businessName)).toEqual([
+      'Alfa',
+      'ávila',
+      'Beta',
+      'Zeta',
+    ])
+  })
+
+  it('does not change the list it receives', () => {
+    const original = [named('B'), named('A')]
+    sortClientes(original)
+    expect(original.map((c) => c.businessName)).toEqual(['B', 'A'])
+  })
+
+  it('answers an empty list for an empty list', () => {
+    expect(sortClientes([])).toEqual([])
   })
 })

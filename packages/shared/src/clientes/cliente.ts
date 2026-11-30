@@ -190,3 +190,14 @@ export function duplicateDocumentErrors(
 ): ValidationErrors {
   return { documentNumber: [MESSAGES.documentDuplicate[documentType]] }
 }
+
+/**
+ * The list order: razón social, A to Z (S14). `localeCompare('es')` ignores case and puts
+ * "Ávila" with the A's. The mock server and the browser both use this one function (ADR 0117),
+ * so a client saved in the browser lands where the server would have put it. A copy is returned.
+ */
+export function sortClientes(clientes: readonly Cliente[]): Cliente[] {
+  return [...clientes].sort((a, b) =>
+    a.businessName.localeCompare(b.businessName, 'es'),
+  )
+}
