@@ -262,6 +262,45 @@ describe('load: overlapping calls', () => {
   })
 })
 
+// Review R3-001 (third review): a bug is reported even when its load was already replaced.
+describe('load: reporting unexpected failures', () => {
+  it('reports a bug from an older load that a newer load replaced, and keeps the newer list', async () => {
+    const answers: Array<{
+      resolve: (list: Servicio[]) => void
+      reject: (error: unknown) => void
+    }> = []
+    const bug = new TypeError('Cannot read properties of undefined')
+    const { state, reportError, servicios } = setup({
+      list: () => new Promise((resolve, reject) => answers.push({ resolve, reject })),
+    })
+
+    const older = servicios.load()
+    const newer = servicios.load()
+    answers[1]?.resolve([make(2, 'Nuevo')])
+    await newer
+    answers[0]?.reject(bug)
+    await older
+
+    expect(reportError).toHaveBeenCalledWith(bug)
+    expect(state.status.value).toBe('success')
+    expect(state.servicios.value.map((s) => s.name)).toEqual(['Nuevo'])
+  })
+
+  it('writes an unexpected failure to the browser console when no reporter is given', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const bug = new TypeError('Cannot read properties of undefined')
+    const servicios = createServicios({
+      api: fullApi({ list: () => Promise.reject(bug) }),
+      state: newState(),
+    })
+
+    await servicios.load()
+
+    expect(consoleError).toHaveBeenCalledWith(bug)
+    consoleError.mockRestore()
+  })
+})
+
 // Review R3-001 (second review): the list page and the modal each call useServicios(), so two
 // instances share one state. The load order and the saves must be shared too.
 describe('load: two instances over the same state', () => {

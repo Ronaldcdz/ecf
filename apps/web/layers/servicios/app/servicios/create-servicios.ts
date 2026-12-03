@@ -67,16 +67,13 @@ export function createServicios({
         )
         state.status.value = 'success'
       } catch (error) {
+        // Only a ServiciosError carries a text written for the user; anything else (a bug,
+        // a value that is not an Error) is reported first, even from a load a newer one replaced.
+        const expected = error instanceof ServiciosError
+        if (!expected) reportError(error)
         if (thisLoad !== state.loads.value.latest) return
         // The old list stays, so a failed reload does not wipe what the user already saw.
-        // Only a ServiciosError carries a text written for the user; anything else (a bug,
-        // a value that is not an Error) gets the Spanish load message and is reported.
-        if (error instanceof ServiciosError) {
-          state.errorMessage.value = error.message
-        } else {
-          reportError(error)
-          state.errorMessage.value = LOAD_FAILED_MESSAGE
-        }
+        state.errorMessage.value = expected ? error.message : LOAD_FAILED_MESSAGE
         state.status.value = 'error'
       }
     },
