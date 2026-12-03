@@ -26,7 +26,7 @@ Notion story: "Gestión de servicios con tasa de ITBIS" (Fase 1 · Base del sist
 
 | ID | Task | Specs | Est. | Depends | Route | Status | Commit |
 |---|---|---|---|---|---|---|---|
-| T1 | Register decisions as ADRs | S4–S13 | 60 min | — | inline | pending | |
+| T1 | Register decisions as ADRs | S4–S13 | 60 min | — | inline | done (ADRs 0120–0131; native review approved, low risk) | 85c2d58 |
 | T2 | Design the service list and the create/edit modal in Claude Design | S9, S12, S14, S15 | 60 min | T1 | inline | pending | |
 | T3 | Service schema and ITBIS rates in `packages/shared` + tests | S3–S7, S11 | 90 min | T1 | inline | pending | |
 | T4 | Tabla IV (units of measure) in `packages/shared` + tests | S8 | 60 min | T1 | inline | pending | |
@@ -38,3 +38,4 @@ Notion story: "Gestión de servicios con tasa de ITBIS" (Fase 1 · Base del sist
 ## Log
 
 - **L1** (2026-12-03) — User request: `/hoy` with no tasks for the week; next story "Gestión de servicios con tasa de ITBIS". Decisions 1–11 were taken one at a time in the conversation. Decision 1: "C pero que los campos del A sean obligatorios para mantener todo lo más sencillo posible". Decision 1b: "A para seguirlo como lo tiene la DGII". Decision 2: "A para que se calcule al final es lo más sencillo e intuitivo". Decision 3: "A para hacerlo igual que en la DGII". Decision 4: "A para que sean igual". Decision 5: "A para seguir la misma estructura". Decision 6: "A no lo hace por ahora para ser homogeneos". Decision 7 (after asking for a recommendation): "Dale con la C". Decision 8: "B porque es raro que pueda pasar". Decision 9 (after asking for a recommendation): "Dale" (option C). Decision 10: "A para hacerlo igual ya después se puede agregar sencillo". Decision 11: "A, lo mismo". Document and tasks approved: "Procede".
+- **L2** (2026-12-03, T1) — 12 ADRs written (0120–0131), one per decision, each spec links its ADR. ADRs 0127 and 0129 record that the user asked for a recommendation and accepted it. User approved the commit: "Aprovado". Native review of 60a80e5..85c2d58: risk low (non_executable_only), approved and acknowledged; the next review base is 85c2d58.
