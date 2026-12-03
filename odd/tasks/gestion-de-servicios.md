@@ -1,0 +1,40 @@
+# Gestión de servicios con tasa de ITBIS
+
+Objective: list, create and edit services in the `servicios` layer, with a typed API client over mock routes.
+Branch: `feat/gestion-de-servicios` · Delivery: one PR for the story · Test runners: Vitest (`bun run test`) and Playwright (`bun run test:e2e`).
+Notion story: "Gestión de servicios con tasa de ITBIS" (Fase 1 · Base del sistema).
+
+## Specs
+
+- **S1** — Story criterion, verbatim from Notion: "Listar, crear y editar servicios".
+- **S2** — Story criterion, verbatim: "Tasa de ITBIS por servicio".
+- **S3** — Story criterion, verbatim: "Esquema compartido en packages/shared".
+- **S4** — Service fields (Decision 1, e-CF item fields 8–12 and 25, `docs/dgii/formato-e-cf-v1.0.pdf` pp. 35–36 and 40): nombre (max 80), bien o servicio, precio unitario, tasa de ITBIS, descripción adicional (max 1000) and unidad de medida. No internal item code (Decision 7). ADRs 0120, 0127.
+- **S5** — Required fields: nombre, bien o servicio, precio unitario and tasa de ITBIS. Descripción adicional and unidad de medida are optional (Decision 1). Bien o servicio is required because DGII field 9 `<IndicadorBienoServicio>` is mandatory for e-CF 31–34 (p. 36; Decision 1b). ADR 0121.
+- **S6** — The price is stored without ITBIS; the invoice adds the tax (Decision 2). This matches `<IndicadorMontoGravado>` = 0, p. 7. The price is ≥ 0 with at most 2 decimals (Decision 9; DGII field 25 `<PrecioUnitarioItem>` allows ≥ 0 with 4 decimals, p. 40). ADRs 0122, 0129.
+- **S7** — Allowed rates are the DGII `<IndicadorFacturacion>` codes 1 = ITBIS 18 %, 2 = ITBIS 16 %, 3 = ITBIS 0 %, 4 = Exento (p. 35). The app stores the code, not the percentage. Code 0 (No facturable) is not offered (Decision 3). ADR 0123.
+- **S8** — Unidad de medida uses the full Tabla IV, stored in `packages/shared` citing `docs/dgii/formato-e-cf-v1.0.pdf` pp. 85–87, shown in a searchable dropdown (Decision 4). ADR 0124.
+- **S9** — Create and edit happen in a `UModal` over the list (Decision 5). ADR 0125.
+- **S10** — No removal of services in this story (Decision 6). ADR 0126.
+- **S11** — Repeated names are allowed (Decision 8). ADR 0128.
+- **S12** — List columns: nombre, bien o servicio, precio and tasa de ITBIS, plus an "Editar" button. The search runs in the browser and matches nombre and descripción. Rows sorted by nombre, A to Z. No pagination, no filters (Decision 10). ADR 0130.
+- **S13** — Mock API in `apps/web/server/api/servicios/`: `GET /api/servicios`, `POST /api/servicios`, `PUT /api/servicios/:id`. One Zod schema for create and update. Data in memory, seeded with 20 sample services covering the four rates; edits are lost when the dev server restarts. The three routes wait 600 ms. The rules live in `apps/web/server/utils/servicios-store.ts` (Decision 11, same as clientes). ADR 0131.
+- **S14** — Every view handles loading, empty, error and success states (CLAUDE.md).
+- **S15** — The list and the modal are designed in Claude Design and approved before code (ADR 0023).
+
+## Tasks
+
+| ID | Task | Specs | Est. | Depends | Route | Status | Commit |
+|---|---|---|---|---|---|---|---|
+| T1 | Register decisions as ADRs | S4–S13 | 60 min | — | inline | pending | |
+| T2 | Design the service list and the create/edit modal in Claude Design | S9, S12, S14, S15 | 60 min | T1 | inline | pending | |
+| T3 | Service schema and ITBIS rates in `packages/shared` + tests | S3–S7, S11 | 90 min | T1 | inline | pending | |
+| T4 | Tabla IV (units of measure) in `packages/shared` + tests | S8 | 60 min | T1 | inline | pending | |
+| T5 | Mock routes `/api/servicios` + 20 seed services + tests | S13 | 90 min | T3, T4 | inline | pending | |
+| T6 | `useServicios` composable + tests | S1 | 60 min | T3, T5 | inline | pending | |
+| T7 | List page: table, search, loading/empty/error states + E2E | S1, S12, S14 | 120 min | T2, T6 | inline | pending | |
+| T8 | Create/edit modal: form, dropdowns, errors + E2E | S1, S2, S5–S9 | 120 min | T2, T6, T7 | inline | pending | |
+
+## Log
+
+- **L1** (2026-12-03) — User request: `/hoy` with no tasks for the week; next story "Gestión de servicios con tasa de ITBIS". Decisions 1–11 were taken one at a time in the conversation. Decision 1: "C pero que los campos del A sean obligatorios para mantener todo lo más sencillo posible". Decision 1b: "A para seguirlo como lo tiene la DGII". Decision 2: "A para que se calcule al final es lo más sencillo e intuitivo". Decision 3: "A para hacerlo igual que en la DGII". Decision 4: "A para que sean igual". Decision 5: "A para seguir la misma estructura". Decision 6: "A no lo hace por ahora para ser homogeneos". Decision 7 (after asking for a recommendation): "Dale con la C". Decision 8: "B porque es raro que pueda pasar". Decision 9 (after asking for a recommendation): "Dale" (option C). Decision 10: "A para hacerlo igual ya después se puede agregar sencillo". Decision 11: "A, lo mismo". Document and tasks approved: "Procede".
