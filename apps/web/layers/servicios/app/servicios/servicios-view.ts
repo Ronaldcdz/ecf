@@ -34,10 +34,6 @@ export function filterServicios(
   })
 }
 
-export function hasActiveSearch(search: string): boolean {
-  return search.trim() !== ''
-}
-
 /** "20 servicios", or "2 de 20 servicios" when the search hides some (design T2). */
 export function listCountText(shown: number, total: number): string {
   const noun = total === 1 ? 'servicio' : 'servicios'

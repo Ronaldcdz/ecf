@@ -238,6 +238,9 @@ test.describe('desktop', () => {
     await page.getByRole('link', { name: 'Servicios', exact: true }).click()
 
     await expect(rows(page)).toHaveCount(20)
+    // The rows come from the shared state at once; wait until the network is quiet, so a second
+    // GET that the page might send later would be counted too (review R3-002).
+    await page.waitForLoadState('networkidle')
     expect(calls).toBe(1)
   })
 
@@ -268,9 +271,8 @@ test.describe('desktop', () => {
     await goto('/servicios', { waitUntil: 'hydration' })
 
     await expect(page.getByText(/^\d+ servicios?$/)).toBeVisible()
-    const names = await rows(page)
-      .locator('td:first-child > span > span:first-child')
-      .allTextContents()
+    // The test id names the cell text, so a change in the markup of the cell does not break it.
+    const names = await page.getByTestId('servicio-name').allTextContents()
     expect(names.length).toBeGreaterThanOrEqual(20)
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'es')))
   })

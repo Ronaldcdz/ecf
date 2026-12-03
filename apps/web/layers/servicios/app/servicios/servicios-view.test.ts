@@ -7,7 +7,6 @@ import type { Servicio } from '@ecf/shared'
 import {
   descriptionText,
   filterServicios,
-  hasActiveSearch,
   itemTypeLabel,
   listCountText,
   priceText,
@@ -78,14 +77,6 @@ describe('filterServicios: the search matches name and description (S12, ADR 013
     const copy = [...list]
     expect(filterServicios(list, 'plomería')).toEqual([])
     expect(list).toEqual(copy)
-  })
-})
-
-describe('hasActiveSearch', () => {
-  it('is true only when the search has something besides spaces', () => {
-    expect(hasActiveSearch('')).toBe(false)
-    expect(hasActiveSearch('  ')).toBe(false)
-    expect(hasActiveSearch('logo')).toBe(true)
   })
 })
 

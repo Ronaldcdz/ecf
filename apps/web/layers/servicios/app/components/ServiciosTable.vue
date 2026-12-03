@@ -34,9 +34,11 @@ const columns: TableColumn<Servicio>[] = [
   >
     <template #name-cell="{ row }">
       <span class="block max-w-90">
-        <span class="block font-medium text-highlighted">{{
-          row.original.name
-        }}</span>
+        <span
+          data-testid="servicio-name"
+          class="block font-medium text-highlighted"
+          >{{ row.original.name }}</span
+        >
         <span class="block truncate text-sm text-muted">{{
           descriptionText(row.original.description)
         }}</span>
