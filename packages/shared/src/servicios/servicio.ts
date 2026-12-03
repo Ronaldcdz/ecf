@@ -31,6 +31,9 @@ export function itbisRateOf(code: ItbisRateCode): ItbisRate {
 // Limits of the item fields, formato-e-cf-v1.0.pdf p. 36: 8 <NombreItem> 80, 10 <DescripcionItem> 1000.
 const NAME_MAX = 80
 const DESCRIPTION_MAX = 1000
+// Highest price (ADR 0136, review R3-001). The DGII allows 16 whole digits (field 25, p. 40), but a JS number
+// keeps only about 15-16 digits in total: well below this cap, hasAtMostTwoDecimals stays exact.
+const UNIT_PRICE_MAX = 999_999_999.99
 
 // The UI texts approved in the T2 design (ADRs 0132, 0133); the max-length texts follow the clientes style.
 const MESSAGES = {
@@ -39,8 +42,10 @@ const MESSAGES = {
   itemType: 'Elige si es un bien o un servicio.',
   unitPrice: 'Escribe el precio.',
   unitPriceNegative: 'El precio no puede ser negativo.',
+  unitPriceMax: 'El precio no puede pasar de RD$999,999,999.99.',
   unitPriceDecimals: 'Usa como máximo 2 decimales.',
   itbisRate: 'Elige la tasa de ITBIS.',
+  descriptionType: 'La descripción debe ser texto.',
   descriptionMax: `La descripción no puede pasar de ${DESCRIPTION_MAX} caracteres.`,
   unitOfMeasure: 'Elige una unidad de medida válida.',
 } as const
@@ -49,6 +54,8 @@ const MESSAGES = {
  * At most 2 decimals (ADR 0129; the DGII allows 4, field 25, p. 40).
  * Prices are binary floats, so 0.29 * 100 gives 28.999999999999996: the check allows that tiny
  * error and still catches a real third decimal, such as 1500.255 (150025.49999… is half a cent off).
+ * The tolerance is absolute, so it only holds for moderate amounts: it is safe up to UNIT_PRICE_MAX
+ * (review R2-001). Do not reuse it for amounts that can grow without limit, such as invoice totals.
  */
 function hasAtMostTwoDecimals(value: number): boolean {
   const cents = value * 100
@@ -73,10 +80,11 @@ const servicioFields = z.object({
   unitPrice: z
     .number({ error: MESSAGES.unitPrice })
     .min(0, MESSAGES.unitPriceNegative)
+    .max(UNIT_PRICE_MAX, MESSAGES.unitPriceMax)
     .refine(hasAtMostTwoDecimals, MESSAGES.unitPriceDecimals),
   itbisRate: z.literal(ITBIS_RATE_CODES, { error: MESSAGES.itbisRate }),
   description: z
-    .string()
+    .string({ error: MESSAGES.descriptionType })
     .nullish()
     .transform(emptyToNull)
     .pipe(z.string().max(DESCRIPTION_MAX, MESSAGES.descriptionMax).nullable()),
@@ -103,8 +111,10 @@ export type Servicio = z.output<typeof servicioSchema>
 export const serviciosSchema = z.array(servicioSchema)
 
 /**
- * The list order: name, A to Z (ADR 0130). `localeCompare('es')` ignores case and puts "Álbum"
- * with the A's. Repeated names are allowed (ADR 0128), so equal names keep their order. A copy is returned.
+ * The list order: name, A to Z (ADR 0130). `localeCompare('es')` sorts by letter first, so "soporte"
+ * comes after "Asesoría" and "Álbum" goes with the A's; only names that differ just in case or accents
+ * ("Diseño", "diseño") are ordered by that difference. Repeated names are allowed (ADR 0128): services
+ * with exactly the same name keep their order, because Array.sort is stable (review R2-002). A copy is returned.
  */
 export function sortServicios(servicios: readonly Servicio[]): Servicio[] {
   return [...servicios].sort((a, b) => a.name.localeCompare(b.name, 'es'))

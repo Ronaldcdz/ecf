@@ -130,7 +130,18 @@ describe('servicioInputSchema: unit price (DGII field 25, ADRs 0122 and 0129)', 
     })
   })
 
-  it.each([1500.255, 0.001])(
+  // Review R3-001, ADR 0136: the cap keeps prices far below the size where binary floats lose cents.
+  it('accepts the highest price, RD$999,999,999.99', () => {
+    expect(errorsFor({ ...minimal, unitPrice: 999_999_999.99 })).toEqual({})
+  })
+
+  it('rejects a price above RD$999,999,999.99', () => {
+    expect(errorsFor({ ...minimal, unitPrice: 1_000_000_000 })).toEqual({
+      unitPrice: ['El precio no puede pasar de RD$999,999,999.99.'],
+    })
+  })
+
+  it.each([1500.255, 0.001, 999_999_998.999])(
     'rejects more than 2 decimals (%d)',
     (unitPrice) => {
       expect(errorsFor({ ...minimal, unitPrice })).toEqual({
@@ -182,6 +193,13 @@ describe('servicioInputSchema: description (DGII field 10, max 1000)', () => {
   it('rejects a description of 1001 characters', () => {
     expect(errorsFor({ ...minimal, description: 'a'.repeat(1001) })).toEqual({
       description: ['La descripción no puede pasar de 1000 caracteres.'],
+    })
+  })
+
+  // Review R3-002: a wrong type also gets a Spanish text, like every other field.
+  it('rejects a description that is not text', () => {
+    expect(errorsFor({ ...minimal, description: 42 })).toEqual({
+      description: ['La descripción debe ser texto.'],
     })
   })
 })
@@ -253,7 +271,7 @@ describe('repeated names are allowed (ADR 0128)', () => {
 })
 
 describe('sortServicios: name, A to Z (S12)', () => {
-  it('sorts by name ignoring case and accents, and returns a copy', () => {
+  it('puts lowercase and accented names in alphabetical order, and returns a copy', () => {
     const list = [
       {
         ...saved,
@@ -278,5 +296,25 @@ describe('sortServicios: name, A to Z (S12)', () => {
       'soporte técnico',
     ])
     expect(list[0]?.name).toBe('soporte técnico')
+  })
+
+  // Review R3-003, ADR 0128: repeated names are allowed; services with the very same name keep their order.
+  it('keeps the original order of services with the same name', () => {
+    const first = {
+      ...saved,
+      id: '1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b',
+      unitPrice: 9000,
+    }
+    const second = {
+      ...saved,
+      id: '6fa459ea-ee8a-4ca4-894e-db77e160355e',
+      unitPrice: 12000,
+    }
+    expect(sortServicios([first, second]).map((s) => s.unitPrice)).toEqual([
+      9000, 12000,
+    ])
+    expect(sortServicios([second, first]).map((s) => s.unitPrice)).toEqual([
+      12000, 9000,
+    ])
   })
 })
