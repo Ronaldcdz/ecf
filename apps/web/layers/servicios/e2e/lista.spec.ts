@@ -225,34 +225,28 @@ test.describe('desktop', () => {
     page,
     goto,
   }) => {
+    // Every GET of the list the page sends, counted when it leaves the browser.
     let calls = 0
-    await page.route(LIST_URL, async (route) => {
-      calls++
-      await route.fallback() // the seed answer of `beforeEach`
+    page.on('request', (request) => {
+      if (
+        request.method() === 'GET' &&
+        new URL(request.url()).pathname === '/api/servicios'
+      )
+        calls++
     })
     await goto('/servicios', { waitUntil: 'hydration' })
     await expect(rows(page)).toHaveCount(20)
 
     await page.getByRole('link', { name: 'Clientes', exact: true }).click()
     await expect(page).toHaveURL(/\/clientes$/)
-    // The rows come back from the shared state at once, so they prove nothing about the network.
-    // Listen for a second GET for longer than the mock's 600 ms delay; it must never come
-    // (reviews R3-002 and R3-001 of T7).
-    const refetched = page
-      .waitForRequest(
-        (request) =>
-          request.method() === 'GET' &&
-          new URL(request.url()).pathname === '/api/servicios',
-        { timeout: 1500 },
-      )
-      .then(
-        () => true,
-        () => false,
-      )
     await page.getByRole('link', { name: 'Servicios', exact: true }).click()
-
     await expect(rows(page)).toHaveCount(20)
-    expect(await refetched).toBe(false)
+
+    // The rows come back from the shared state at once, so they prove nothing about the network.
+    // The page is mounted now: give a second request a full second to leave, then count
+    // (reviews R3-002 and R3-001 of T7). A fixed wait is the only way to check that something
+    // does not happen.
+    await page.waitForTimeout(1000)
     expect(calls).toBe(1)
   })
 
