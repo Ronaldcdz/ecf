@@ -29,7 +29,7 @@ Notion story: "Gestión de servicios con tasa de ITBIS" (Fase 1 · Base del sist
 | T1 | Register decisions as ADRs | S4–S13 | 60 min | — | inline | done (ADRs 0120–0131; native review approved, low risk) | 85c2d58 |
 | T2 | Design the service list and the create/edit modal in Claude Design | S9, S12, S14, S15 | 60 min | T1 | inline | done ([canvas](https://claude.ai/artifact/3g7JXRsoMDMz3JG8vZAunZ) v108 approved; ADRs 0132–0135) | 07f15f1 |
 | T3 | Service schema and ITBIS rates in `packages/shared` + tests | S3–S7, S11 | 90 min | T1 | inline | done (RED → GREEN, 59 tests; two follow-up reviews approved, their advisory findings fixed) | 11228df, 4a7e0ee, 2b2f123 |
-| T4 | Tabla IV (units of measure) in `packages/shared` + tests | S8 | 60 min | T1 | inline | done (RED → GREEN; 62 units, schema accepts only table codes) | pending commit |
+| T4 | Tabla IV (units of measure) in `packages/shared` + tests | S8 | 60 min | T1 | inline | done (RED → GREEN; 62 units, schema accepts only table codes) | eb678d8 |
 | T5 | Mock routes `/api/servicios` + 20 seed services + tests | S13 | 90 min | T3, T4 | inline | pending | |
 | T6 | `useServicios` composable + tests | S1 | 60 min | T3, T5 | inline | pending | |
 | T7 | List page: table, search, loading/empty/error states + E2E | S1, S12, S14 | 120 min | T2, T6 | inline | pending | |

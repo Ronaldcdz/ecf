@@ -46,7 +46,7 @@ describe('isUnitOfMeasureCode', () => {
     expect(isUnitOfMeasureCode(code)).toBe(true)
   })
 
-  it.each([0, 63, -1, 1.5])('rejects %d, which is not in the table', (code) => {
+  it.each([0, 63, -1, 1.5])('rejects %s, which is not in the table', (code) => {
     expect(isUnitOfMeasureCode(code)).toBe(false)
   })
 })
