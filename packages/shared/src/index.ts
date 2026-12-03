@@ -24,6 +24,24 @@ export {
 } from './clientes/tabla-iii'
 export type { TablaIIIEntry } from './clientes/tabla-iii'
 export {
+  DGII_ITEM_TYPE_CODE,
+  ITBIS_RATES,
+  ITEM_TYPES,
+  itbisRateOf,
+  servicioInputSchema,
+  servicioSchema,
+  serviciosSchema,
+  sortServicios,
+} from './servicios/servicio'
+export type {
+  ItbisRate,
+  ItbisRateCode,
+  ItemType,
+  Servicio,
+  ServicioData,
+  ServicioInput,
+} from './servicios/servicio'
+export {
   errorMessageSchema,
   validationErrorsFrom,
   validationErrorsSchema,
