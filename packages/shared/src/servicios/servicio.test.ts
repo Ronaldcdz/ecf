@@ -141,6 +141,13 @@ describe('servicioInputSchema: unit price (DGII field 25, ADRs 0122 and 0129)', 
     })
   })
 
+  // Review R3-001 (second review): over the cap with 3 decimals shows only the cap message, the bigger problem.
+  it('shows only the cap message for a price over the cap with 3 decimals', () => {
+    expect(errorsFor({ ...minimal, unitPrice: 1_000_000_000.555 })).toEqual({
+      unitPrice: ['El precio no puede pasar de RD$999,999,999.99.'],
+    })
+  })
+
   it.each([1500.255, 0.001, 999_999_998.999])(
     'rejects more than 2 decimals (%d)',
     (unitPrice) => {
