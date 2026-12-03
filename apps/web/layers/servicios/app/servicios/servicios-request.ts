@@ -22,7 +22,9 @@ export class ServiciosError extends Error {
   }
 }
 
-const LOAD_FAILED = 'No pudimos cargar los servicios. Inténtalo de nuevo.'
+// Exported so the list state shows the same text when a load fails for an unexpected reason.
+export const LOAD_FAILED_MESSAGE =
+  'No pudimos cargar los servicios. Inténtalo de nuevo.'
 const SAVE_FAILED = 'No pudimos guardar el servicio. Inténtalo de nuevo.'
 
 // Only the part of `$fetch` this service needs, so tests can pass a fake.
@@ -92,11 +94,11 @@ export async function listServicios(
   try {
     answer = await fetcher('/api/servicios', { method: 'GET' })
   } catch {
-    throw new ServiciosError('unknown', LOAD_FAILED)
+    throw new ServiciosError('unknown', LOAD_FAILED_MESSAGE)
   }
 
   const servicios = serviciosSchema.safeParse(answer)
-  if (!servicios.success) throw new ServiciosError('unknown', LOAD_FAILED)
+  if (!servicios.success) throw new ServiciosError('unknown', LOAD_FAILED_MESSAGE)
   return servicios.data
 }
 
@@ -112,5 +114,6 @@ export function updateServicio(
   input: ServicioInput,
   fetcher: Fetcher = nuxtFetcher,
 ): Promise<Servicio> {
-  return save(`/api/servicios/${id}`, 'PUT', input, fetcher)
+  // Encoded so an id with '/' or '?' cannot point the request at another route.
+  return save(`/api/servicios/${encodeURIComponent(id)}`, 'PUT', input, fetcher)
 }

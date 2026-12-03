@@ -4,6 +4,7 @@ import { sortServicios } from '@ecf/shared'
 import type { Servicio, ServicioInput } from '@ecf/shared'
 import type { Ref } from 'vue'
 import { upsertServicio } from './servicios-list'
+import { LOAD_FAILED_MESSAGE, ServiciosError } from './servicios-request'
 
 // The states of the list page: idle (nothing asked yet), loading, success (the page shows
 // the table, or its empty state when there are no services) and error.
@@ -27,19 +28,39 @@ export interface ServiciosDependencies {
 }
 
 export function createServicios({ api, state }: ServiciosDependencies) {
+  // Overlapping calls (review R3-001). Each load gets a number; only the latest one may write
+  // the state, so an older answer that arrives last never replaces newer data.
+  let latestLoad = 0
+  // Services saved while a load waits: the load's answer may come from before the save, so they
+  // are put back on top of it. The list starts empty at each load.
+  let savedDuringLoad: Servicio[] = []
+
+  function keepSaved(saved: Servicio): void {
+    state.servicios.value = upsertServicio(state.servicios.value, saved)
+    savedDuringLoad.push(saved)
+  }
+
   return {
     async load(): Promise<void> {
+      const thisLoad = ++latestLoad
+      savedDuringLoad = []
       state.status.value = 'loading'
       state.errorMessage.value = null
       try {
-        state.servicios.value = sortServicios(await api.list())
+        const servicios = await api.list()
+        if (thisLoad !== latestLoad) return
+        state.servicios.value = savedDuringLoad.reduce(
+          upsertServicio,
+          sortServicios(servicios),
+        )
         state.status.value = 'success'
       } catch (error) {
+        if (thisLoad !== latestLoad) return
         // The old list stays, so a failed reload does not wipe what the user already saw.
+        // Only a ServiciosError carries a text written for the user; anything else (a bug,
+        // a value that is not an Error) gets the Spanish load message (review R2-001).
         state.errorMessage.value =
-          error instanceof Error
-            ? error.message
-            : 'No pudimos cargar los servicios.'
+          error instanceof ServiciosError ? error.message : LOAD_FAILED_MESSAGE
         state.status.value = 'error'
       }
     },
@@ -48,13 +69,13 @@ export function createServicios({ api, state }: ServiciosDependencies) {
     // touch the list or its state: the list page is still fine.
     async create(input: ServicioInput): Promise<Servicio> {
       const saved = await api.create(input)
-      state.servicios.value = upsertServicio(state.servicios.value, saved)
+      keepSaved(saved)
       return saved
     },
 
     async update(id: string, input: ServicioInput): Promise<Servicio> {
       const saved = await api.update(id, input)
-      state.servicios.value = upsertServicio(state.servicios.value, saved)
+      keepSaved(saved)
       return saved
     },
   }

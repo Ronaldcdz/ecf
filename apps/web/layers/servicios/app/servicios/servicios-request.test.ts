@@ -154,6 +154,19 @@ describe('updateServicio', () => {
     ])
   })
 
+  // Review R3-003: the id cannot change the route, whatever characters it has.
+  it('encodes the id in the URL', async () => {
+    const calls: unknown[][] = []
+    const fetcher = (url: string, options: unknown) => {
+      calls.push([url, options])
+      return Promise.resolve(saved)
+    }
+
+    await updateServicio('a/b?c', input, fetcher)
+
+    expect(calls[0]?.[0]).toBe('/api/servicios/a%2Fb%3Fc')
+  })
+
   it('gives the saved service when the route answers 200', async () => {
     expect(
       await updateServicio(saved.id, input, () => Promise.resolve(saved)),
@@ -161,7 +174,7 @@ describe('updateServicio', () => {
   })
 
   it('fails as "validation" when the route answers 400', async () => {
-    const fieldErrors = { email: ['Escribe un correo válido'] }
+    const fieldErrors = { unitPrice: ['Usa como máximo 2 decimales.'] }
     const error = await failureOf(
       updateServicio(saved.id, input, failingWith(400, fieldErrors)),
     )

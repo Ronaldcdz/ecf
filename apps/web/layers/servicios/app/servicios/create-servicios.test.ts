@@ -7,7 +7,7 @@ import { ref } from 'vue'
 import type { Servicio } from '@ecf/shared'
 import { createServicios } from './create-servicios'
 import type { ServiciosApi, ServiciosState } from './create-servicios'
-import { ServiciosError } from './servicios-request'
+import { LOAD_FAILED_MESSAGE, ServiciosError } from './servicios-request'
 
 const make = (n: number, name: string): Servicio => ({
   id: `00000000-0000-4000-9000-${String(n).padStart(12, '0')}`,
@@ -109,6 +109,105 @@ describe('load', () => {
     })
     await servicios.load()
     expect(state.servicios.value.map((s) => s.name)).toEqual(['Alfa', 'Beta'])
+  })
+})
+
+// Review R2-001 and R3-002: only a ServiciosError carries a text written for the user.
+describe('load: the message of an unexpected failure', () => {
+  it.each([
+    ['a programming error', new TypeError('Cannot read properties of undefined')],
+    ['a value that is not an Error', 'boom'],
+  ])('shows the Spanish load message for %s, never its own text', async (_label, failure) => {
+    const { state, servicios } = setup({ list: () => Promise.reject(failure) })
+
+    await servicios.load()
+
+    expect(state.status.value).toBe('error')
+    expect(state.errorMessage.value).toBe(LOAD_FAILED_MESSAGE)
+    expect(LOAD_FAILED_MESSAGE).toBe(
+      'No pudimos cargar los servicios. Inténtalo de nuevo.',
+    )
+  })
+})
+
+// Review R3-001: an older answer never replaces newer data.
+describe('load: overlapping calls', () => {
+  // A fake list() whose answers the test hands out one by one, in any order.
+  function deferredLists() {
+    const pending: Array<{
+      resolve: (list: Servicio[]) => void
+      reject: (error: unknown) => void
+    }> = []
+    const list = () =>
+      new Promise<Servicio[]>((resolve, reject) =>
+        pending.push({ resolve, reject }),
+      )
+    return { list, pending }
+  }
+
+  it('keeps the newer list when an older load answers last', async () => {
+    const { list, pending } = deferredLists()
+    const { state, servicios } = setup({ list })
+
+    const older = servicios.load()
+    const newer = servicios.load()
+    pending[1]?.resolve([make(2, 'Nuevo')])
+    await newer
+    pending[0]?.resolve([make(1, 'Viejo')])
+    await older
+
+    expect(state.status.value).toBe('success')
+    expect(state.servicios.value.map((s) => s.name)).toEqual(['Nuevo'])
+  })
+
+  it('ignores the failure of an older load once a newer one succeeded', async () => {
+    const { list, pending } = deferredLists()
+    const { state, servicios } = setup({ list })
+
+    const older = servicios.load()
+    const newer = servicios.load()
+    pending[1]?.resolve([make(2, 'Nuevo')])
+    await newer
+    pending[0]?.reject(new ServiciosError('unknown', 'Falló'))
+    await older
+
+    expect(state.status.value).toBe('success')
+    expect(state.errorMessage.value).toBeNull()
+  })
+
+  it('keeps a service saved while the load was waiting, even if the load answer misses it', async () => {
+    const { list, pending } = deferredLists()
+    const saved = make(3, 'Guardado')
+    const { state, servicios } = setup({
+      list,
+      create: () => Promise.resolve(saved),
+    })
+
+    const loading = servicios.load()
+    await servicios.create(input)
+    pending[0]?.resolve([make(1, 'Alfa')])
+    await loading
+
+    expect(state.servicios.value.map((s) => s.name)).toEqual([
+      'Alfa',
+      'Guardado',
+    ])
+  })
+
+  it('shows the edited version of a service updated while the load was waiting', async () => {
+    const { list, pending } = deferredLists()
+    const edited = { ...make(1, 'Alfa editado'), unitPrice: 5000 }
+    const { state, servicios } = setup({
+      list,
+      update: () => Promise.resolve(edited),
+    })
+
+    const loading = servicios.load()
+    await servicios.update(edited.id, input)
+    pending[0]?.resolve([make(1, 'Alfa')])
+    await loading
+
+    expect(state.servicios.value).toEqual([edited])
   })
 })
 
