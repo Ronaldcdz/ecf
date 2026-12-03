@@ -235,12 +235,24 @@ test.describe('desktop', () => {
 
     await page.getByRole('link', { name: 'Clientes', exact: true }).click()
     await expect(page).toHaveURL(/\/clientes$/)
+    // The rows come back from the shared state at once, so they prove nothing about the network.
+    // Listen for a second GET for longer than the mock's 600 ms delay; it must never come
+    // (reviews R3-002 and R3-001 of T7).
+    const refetched = page
+      .waitForRequest(
+        (request) =>
+          request.method() === 'GET' &&
+          new URL(request.url()).pathname === '/api/servicios',
+        { timeout: 1500 },
+      )
+      .then(
+        () => true,
+        () => false,
+      )
     await page.getByRole('link', { name: 'Servicios', exact: true }).click()
 
     await expect(rows(page)).toHaveCount(20)
-    // The rows come from the shared state at once; wait until the network is quiet, so a second
-    // GET that the page might send later would be counted too (review R3-002).
-    await page.waitForLoadState('networkidle')
+    expect(await refetched).toBe(false)
     expect(calls).toBe(1)
   })
 
