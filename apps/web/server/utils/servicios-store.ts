@@ -46,20 +46,22 @@ function check(body: unknown): Checked {
   return { ok: true, data: parsed.data }
 }
 
+function copy(servicio: Servicio): Servicio {
+  return { ...servicio }
+}
+
 export function createServiciosStore(
   seed: readonly Servicio[],
 ): ServiciosStore {
-  // Copies of every service, so a create or an update never changes the seed constant.
-  let servicios: Servicio[] = seed.map((s) => ({ ...s }))
+  // The store keeps its own copies and hands out copies: changing the seed, a returned list
+  // or a returned service never changes what is stored. One level is enough, because a
+  // Servicio only holds plain values (text, numbers, null).
+  let servicios: Servicio[] = seed.map(copy)
 
   return {
     // Sorted by name, A to Z (S12, ADR 0130), with the rule shared with the browser.
-    // Copies too, so a caller that changes a returned service does not change the store.
     list() {
-      return {
-        status: 200,
-        body: sortServicios(servicios).map((s) => ({ ...s })),
-      }
+      return { status: 200, body: sortServicios(servicios).map(copy) }
     },
 
     create(body) {
@@ -67,7 +69,7 @@ export function createServiciosStore(
       if (!checked.ok) return { status: 400, body: checked.errors }
       const servicio: Servicio = { ...checked.data, id: randomUUID() }
       servicios = [...servicios, servicio]
-      return { status: 201, body: servicio }
+      return { status: 201, body: copy(servicio) }
     },
 
     // The id comes from the URL. The schema already drops an `id` in the body, and `id` goes
@@ -81,7 +83,7 @@ export function createServiciosStore(
       if (!checked.ok) return { status: 400, body: checked.errors }
       const servicio: Servicio = { ...checked.data, id }
       servicios = servicios.map((s) => (s.id === id ? servicio : s))
-      return { status: 200, body: servicio }
+      return { status: 200, body: copy(servicio) }
     },
   }
 }

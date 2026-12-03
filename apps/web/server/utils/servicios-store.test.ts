@@ -91,6 +91,15 @@ describe('POST: create (S1)', () => {
     })
   })
 
+  it('does not let the caller change the stored service through the 201 body', () => {
+    const store = freshStore()
+    const result = store.create(newService)
+    if (result.status !== 201) throw new Error('create failed')
+    result.body.unitPrice = 1
+    const saved = store.list().body.find((s) => s.id === result.body.id)
+    expect(saved?.unitPrice).toBe(4500)
+  })
+
   it('shows the new service in the list', () => {
     const store = freshStore()
     store.create(newService)
@@ -155,6 +164,15 @@ describe('PUT: update (S1)', () => {
     const saved = store.list().body.find((s) => s.id === first.id)
     expect(saved?.unitPrice).toBe(5000)
     expect(store.list().body).toHaveLength(20)
+  })
+
+  it('does not let the caller change the stored service through the 200 body', () => {
+    const store = freshStore()
+    const result = store.update(first.id, newService)
+    if (result.status !== 200) throw new Error('update failed')
+    result.body.unitPrice = 1
+    const saved = store.list().body.find((s) => s.id === first.id)
+    expect(saved?.unitPrice).toBe(4500)
   })
 
   it('ignores an id sent in the body: the id comes from the URL', () => {
