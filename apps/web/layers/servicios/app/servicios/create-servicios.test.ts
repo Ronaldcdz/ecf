@@ -2,7 +2,7 @@
  * The state of the services list: loading, success, error and empty (S14), and how a save
  * changes the list with no second call, as in clientes (ADR 0117). The browser pieces are passed in, so these tests use fakes.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import type { Servicio } from '@ecf/shared'
 import { createServicios } from './create-servicios'
@@ -26,19 +26,32 @@ const input = {
   itbisRate: 1,
 } as const
 
-function setup(api: Partial<ServiciosApi> = {}) {
-  const state: ServiciosState = {
+function newState(): ServiciosState {
+  return {
     servicios: ref<Servicio[]>([]),
     status: ref('idle'),
     errorMessage: ref<string | null>(null),
+    loads: ref({ latest: 0, savedDuringLoad: [] }),
   }
-  const fullApi: ServiciosApi = {
+}
+
+function fullApi(api: Partial<ServiciosApi>): ServiciosApi {
+  return {
     list: () => Promise.resolve([]),
     create: () => Promise.reject(new Error('not expected')),
     update: () => Promise.reject(new Error('not expected')),
     ...api,
   }
-  return { state, servicios: createServicios({ api: fullApi, state }) }
+}
+
+function setup(api: Partial<ServiciosApi> = {}) {
+  const state = newState()
+  const reportError = vi.fn()
+  return {
+    state,
+    reportError,
+    servicios: createServicios({ api: fullApi(api), state, reportError }),
+  }
 }
 
 describe('load', () => {
@@ -128,6 +141,26 @@ describe('load: the message of an unexpected failure', () => {
       'No pudimos cargar los servicios. Inténtalo de nuevo.',
     )
   })
+
+  // Review R4-001: the user sees the Spanish text, but the real cause is still reported.
+  it('reports the real cause of an unexpected failure', async () => {
+    const bug = new TypeError('Cannot read properties of undefined')
+    const { reportError, servicios } = setup({ list: () => Promise.reject(bug) })
+
+    await servicios.load()
+
+    expect(reportError).toHaveBeenCalledWith(bug)
+  })
+
+  it('does not report an expected ServiciosError, which already explains itself', async () => {
+    const { reportError, servicios } = setup({
+      list: () => Promise.reject(new ServiciosError('unknown', 'Falló')),
+    })
+
+    await servicios.load()
+
+    expect(reportError).not.toHaveBeenCalled()
+  })
 })
 
 // Review R3-001: an older answer never replaces newer data.
@@ -175,6 +208,24 @@ describe('load: overlapping calls', () => {
     expect(state.errorMessage.value).toBeNull()
   })
 
+  // Review R3-003: the reverse order, a newer load fails and then an older one succeeds.
+  it('keeps the error of a newer load when an older load succeeds after it', async () => {
+    const { list, pending } = deferredLists()
+    const { state, servicios } = setup({ list })
+    state.servicios.value = [make(1, 'Visto')]
+
+    const older = servicios.load()
+    const newer = servicios.load()
+    pending[1]?.reject(new ServiciosError('unknown', 'Falló'))
+    await newer
+    pending[0]?.resolve([make(2, 'Viejo')])
+    await older
+
+    expect(state.status.value).toBe('error')
+    expect(state.errorMessage.value).toBe('Falló')
+    expect(state.servicios.value.map((s) => s.name)).toEqual(['Visto'])
+  })
+
   it('keeps a service saved while the load was waiting, even if the load answer misses it', async () => {
     const { list, pending } = deferredLists()
     const saved = make(3, 'Guardado')
@@ -208,6 +259,51 @@ describe('load: overlapping calls', () => {
     await loading
 
     expect(state.servicios.value).toEqual([edited])
+  })
+})
+
+// Review R3-001 (second review): the list page and the modal each call useServicios(), so two
+// instances share one state. The load order and the saves must be shared too.
+describe('load: two instances over the same state', () => {
+  it('keeps the newer list when the older load of another instance answers last', async () => {
+    const state = newState()
+    const answers: Array<(list: Servicio[]) => void> = []
+    const list = () => new Promise<Servicio[]>((resolve) => answers.push(resolve))
+    const page = createServicios({ api: fullApi({ list }), state })
+    const modal = createServicios({ api: fullApi({ list }), state })
+
+    const older = page.load()
+    const newer = modal.load()
+    answers[1]?.([make(2, 'Nuevo')])
+    await newer
+    answers[0]?.([make(1, 'Viejo')])
+    await older
+
+    expect(state.servicios.value.map((s) => s.name)).toEqual(['Nuevo'])
+  })
+
+  it('keeps a service saved by the modal while the page load was waiting', async () => {
+    const state = newState()
+    let answer: (list: Servicio[]) => void = () => {}
+    const saved = make(3, 'Guardado')
+    const page = createServicios({
+      api: fullApi({ list: () => new Promise((resolve) => (answer = resolve)) }),
+      state,
+    })
+    const modal = createServicios({
+      api: fullApi({ create: () => Promise.resolve(saved) }),
+      state,
+    })
+
+    const loading = page.load()
+    await modal.create(input)
+    answer([make(1, 'Alfa')])
+    await loading
+
+    expect(state.servicios.value.map((s) => s.name)).toEqual([
+      'Alfa',
+      'Guardado',
+    ])
   })
 })
 

@@ -6,6 +6,7 @@ import {
 } from '../servicios/servicios-request'
 import { createServicios } from '../servicios/create-servicios'
 import type {
+  ServiciosLoads,
   ServiciosState,
   ServiciosStatus,
 } from '../servicios/create-servicios'
@@ -20,6 +21,10 @@ export function useServicios() {
     servicios: useState<Servicio[]>('servicios:list', () => []),
     status: useState<ServiciosStatus>('servicios:status', () => 'idle'),
     errorMessage: useState<string | null>('servicios:error', () => null),
+    loads: useState<ServiciosLoads>('servicios:loads', () => ({
+      latest: 0,
+      savedDuringLoad: [],
+    })),
   }
 
   const actions = createServicios({
@@ -31,5 +36,7 @@ export function useServicios() {
     state,
   })
 
-  return { ...state, ...actions }
+  // `loads` is internal bookkeeping of createServicios, so the pages do not get it.
+  const { loads: _loads, ...visible } = state
+  return { ...visible, ...actions }
 }

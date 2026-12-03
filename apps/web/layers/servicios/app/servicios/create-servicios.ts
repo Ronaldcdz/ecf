@@ -16,51 +16,67 @@ export interface ServiciosApi {
   update: (id: string, input: ServicioInput) => Promise<Servicio>
 }
 
+// Overlapping calls (reviews R3-001). Each load gets a number in `latest`; only the latest one may
+// write the list, so an older answer that arrives last never replaces newer data. Services saved
+// while a load waits go in `savedDuringLoad` and are put back on top of its answer, because that
+// answer may come from before the save. It lives in the shared state, not in each instance: the
+// list page and the modal each call useServicios(), and their loads and saves must see each other.
+export interface ServiciosLoads {
+  latest: number
+  savedDuringLoad: Servicio[]
+}
+
 export interface ServiciosState {
   servicios: Ref<Servicio[]>
   status: Ref<ServiciosStatus>
   errorMessage: Ref<string | null>
+  loads: Ref<ServiciosLoads>
 }
 
 export interface ServiciosDependencies {
   api: ServiciosApi
   state: ServiciosState
+  // Where an unexpected failure is reported, so a bug is not hidden behind the generic text
+  // (review R4-001). The browser console by default; tests pass a spy.
+  reportError?: (error: unknown) => void
 }
 
-export function createServicios({ api, state }: ServiciosDependencies) {
-  // Overlapping calls (review R3-001). Each load gets a number; only the latest one may write
-  // the state, so an older answer that arrives last never replaces newer data.
-  let latestLoad = 0
-  // Services saved while a load waits: the load's answer may come from before the save, so they
-  // are put back on top of it. The list starts empty at each load.
-  let savedDuringLoad: Servicio[] = []
-
+export function createServicios({
+  api,
+  state,
+  reportError = (error) => console.error(error),
+}: ServiciosDependencies) {
   function keepSaved(saved: Servicio): void {
     state.servicios.value = upsertServicio(state.servicios.value, saved)
-    savedDuringLoad.push(saved)
+    state.loads.value.savedDuringLoad.push(saved)
   }
 
   return {
     async load(): Promise<void> {
-      const thisLoad = ++latestLoad
-      savedDuringLoad = []
+      const loads = state.loads.value
+      const thisLoad = ++loads.latest
+      loads.savedDuringLoad = []
       state.status.value = 'loading'
       state.errorMessage.value = null
       try {
         const servicios = await api.list()
-        if (thisLoad !== latestLoad) return
-        state.servicios.value = savedDuringLoad.reduce(
-          upsertServicio,
+        if (thisLoad !== state.loads.value.latest) return
+        state.servicios.value = state.loads.value.savedDuringLoad.reduce(
+          (list, saved) => upsertServicio(list, saved),
           sortServicios(servicios),
         )
         state.status.value = 'success'
       } catch (error) {
-        if (thisLoad !== latestLoad) return
+        if (thisLoad !== state.loads.value.latest) return
         // The old list stays, so a failed reload does not wipe what the user already saw.
         // Only a ServiciosError carries a text written for the user; anything else (a bug,
-        // a value that is not an Error) gets the Spanish load message (review R2-001).
-        state.errorMessage.value =
-          error instanceof ServiciosError ? error.message : LOAD_FAILED_MESSAGE
+        // a value that is not an Error) gets the Spanish load message and is reported.
+        if (error instanceof ServiciosError) {
+          state.errorMessage.value = error.message
+        } else {
+          reportError(error)
+          state.errorMessage.value = LOAD_FAILED_MESSAGE
+        }
         state.status.value = 'error'
       }
     },
