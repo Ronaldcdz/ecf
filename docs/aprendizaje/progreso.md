@@ -6,7 +6,7 @@ Copia de solo lectura de las preguntas de comprobación **respondidas** (ADR 000
 
 | Preguntas | Bien | Parcial | Mal | Repasos |
 |-----------|------|---------|-----|---------|
-| 9         | 2    | 5       | 2   | 4       |
+| 9         | 2    | 5       | 2   | 5       |
 
 ## Cómo se registra
 
@@ -24,7 +24,7 @@ Copia de solo lectura de las preguntas de comprobación **respondidas** (ADR 000
 - **Nota:** mal
 - **Explicación:** El paso 1 de `/hoy` pregunta los minutos y espera. No puede usar el Estimado (min) porque el paso 5 compara ese estimado con los minutos disponibles: si fueran el mismo valor, toda tarea "cabría".
 - **Referencia:** `.claude/skills/hoy/SKILL.md`, pasos 1 y 5; `docs/decisions/0006`
-- **Repasos:** 2026-11-13 — mal
+- **Repasos:** 2026-11-13 — mal; 2026-11-18 — parcial
 
 ### P2 — 2026-10-30 — Seguir el recorrido
 
