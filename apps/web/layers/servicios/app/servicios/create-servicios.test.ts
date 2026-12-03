@@ -133,24 +133,34 @@ describe('load', () => {
 // Review R2-001 and R3-002: only a ServiciosError carries a text written for the user.
 describe('load: the message of an unexpected failure', () => {
   it.each([
-    ['a programming error', new TypeError('Cannot read properties of undefined')],
+    [
+      'a programming error',
+      new TypeError('Cannot read properties of undefined'),
+    ],
     ['a value that is not an Error', 'boom'],
-  ])('shows the Spanish load message for %s, never its own text', async (_label, failure) => {
-    const { state, servicios } = setup({ list: () => Promise.reject(failure) })
+  ])(
+    'shows the Spanish load message for %s, never its own text',
+    async (_label, failure) => {
+      const { state, servicios } = setup({
+        list: () => Promise.reject(failure),
+      })
 
-    await servicios.load()
+      await servicios.load()
 
-    expect(state.status.value).toBe('error')
-    expect(state.errorMessage.value).toBe(LOAD_FAILED_MESSAGE)
-    expect(LOAD_FAILED_MESSAGE).toBe(
-      'No pudimos cargar los servicios. Inténtalo de nuevo.',
-    )
-  })
+      expect(state.status.value).toBe('error')
+      expect(state.errorMessage.value).toBe(LOAD_FAILED_MESSAGE)
+      expect(LOAD_FAILED_MESSAGE).toBe(
+        'No pudimos cargar los servicios. Inténtalo de nuevo.',
+      )
+    },
+  )
 
   // Review R4-001: the user sees the Spanish text, but the real cause is still reported.
   it('reports the real cause of an unexpected failure', async () => {
     const bug = new TypeError('Cannot read properties of undefined')
-    const { reportError, servicios } = setup({ list: () => Promise.reject(bug) })
+    const { reportError, servicios } = setup({
+      list: () => Promise.reject(bug),
+    })
 
     await servicios.load()
 
@@ -276,7 +286,8 @@ describe('load: reporting unexpected failures', () => {
     }> = []
     const bug = new TypeError('Cannot read properties of undefined')
     const { state, reportError, servicios } = setup({
-      list: () => new Promise((resolve, reject) => answers.push({ resolve, reject })),
+      list: () =>
+        new Promise((resolve, reject) => answers.push({ resolve, reject })),
     })
 
     const older = servicios.load()
@@ -315,7 +326,8 @@ describe('load: reporting unexpected failures', () => {
     const state = newState()
     const servicios = createServicios({
       api: fullApi({
-        list: () => new Promise((resolve, reject) => answers.push({ resolve, reject })),
+        list: () =>
+          new Promise((resolve, reject) => answers.push({ resolve, reject })),
       }),
       state,
       reportError: () => {
@@ -353,7 +365,8 @@ describe('load: two instances over the same state', () => {
   it('keeps the newer list when the older load of another instance answers last', async () => {
     const state = newState()
     const answers: Array<(list: Servicio[]) => void> = []
-    const list = () => new Promise<Servicio[]>((resolve) => answers.push(resolve))
+    const list = () =>
+      new Promise<Servicio[]>((resolve) => answers.push(resolve))
     const page = createServicios({ api: fullApi({ list }), state })
     const modal = createServicios({ api: fullApi({ list }), state })
 
@@ -372,7 +385,9 @@ describe('load: two instances over the same state', () => {
     let answer: (list: Servicio[]) => void = () => {}
     const saved = make(3, 'Guardado')
     const page = createServicios({
-      api: fullApi({ list: () => new Promise((resolve) => (answer = resolve)) }),
+      api: fullApi({
+        list: () => new Promise((resolve) => (answer = resolve)),
+      }),
       state,
     })
     const modal = createServicios({

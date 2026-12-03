@@ -82,7 +82,9 @@ export function createServicios({
         if (!expected) report(error)
         if (thisLoad !== state.loads.value.latest) return
         // The old list stays, so a failed reload does not wipe what the user already saw.
-        state.errorMessage.value = expected ? error.message : LOAD_FAILED_MESSAGE
+        state.errorMessage.value = expected
+          ? error.message
+          : LOAD_FAILED_MESSAGE
         state.status.value = 'error'
       }
     },

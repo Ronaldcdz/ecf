@@ -98,7 +98,8 @@ export async function listServicios(
   }
 
   const servicios = serviciosSchema.safeParse(answer)
-  if (!servicios.success) throw new ServiciosError('unknown', LOAD_FAILED_MESSAGE)
+  if (!servicios.success)
+    throw new ServiciosError('unknown', LOAD_FAILED_MESSAGE)
   return servicios.data
 }
 
