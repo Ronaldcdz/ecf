@@ -203,7 +203,7 @@ describe('servicioInputSchema: description (DGII field 10, max 1000)', () => {
     })
   })
 
-  // Review R3-002: a wrong type also gets a Spanish text, like every other field.
+  // A wrong type also gets a Spanish text, like every other field.
   it('rejects a description that is not text', () => {
     expect(errorsFor({ ...minimal, description: 42 })).toEqual({
       description: ['La descripción debe ser texto.'],
@@ -211,14 +211,18 @@ describe('servicioInputSchema: description (DGII field 10, max 1000)', () => {
   })
 })
 
-describe('servicioInputSchema: unit of measure (optional; Tabla IV codes come in T4)', () => {
+describe('servicioInputSchema: unit of measure (optional, a Tabla IV code, ADR 0124)', () => {
+  it.each([1, 19, 62])('accepts the Tabla IV code %d', (unitOfMeasure) => {
+    expect(errorsFor({ ...minimal, unitOfMeasure })).toEqual({})
+  })
+
   it.each([null, undefined])('saves %s as null', (unitOfMeasure) => {
     expect(
       servicioInputSchema.parse({ ...minimal, unitOfMeasure }),
     ).toMatchObject({ unitOfMeasure: null })
   })
 
-  it.each([0, -1, 1.5, '19'])('rejects %s', (unitOfMeasure) => {
+  it.each([0, -1, 1.5, '19', 63])('rejects %s', (unitOfMeasure) => {
     expect(errorsFor({ ...minimal, unitOfMeasure })).toEqual({
       unitOfMeasure: ['Elige una unidad de medida válida.'],
     })

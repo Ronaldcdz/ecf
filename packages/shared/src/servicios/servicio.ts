@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isUnitOfMeasureCode } from './tabla-iv'
 
 // DGII field 9 <IndicadorBienoServicio>: 1 = bien, 2 = servicio; mandatory for e-CF 31-34
 // (docs/dgii/formato-e-cf-v1.0.pdf p. 36; ADR 0121). The app stores the word, readable in code and data;
@@ -98,11 +99,10 @@ const servicioFields = z.object({
     .nullish()
     .transform(emptyToNull)
     .pipe(z.string().max(DESCRIPTION_MAX, MESSAGES.descriptionMax).nullable()),
-  // Tabla IV code (formato-e-cf-v1.0.pdf pp. 85-87). T4 checks it against the table; for now any positive whole number.
+  // Optional; when given, a Tabla IV code (formato-e-cf-v1.0.pdf pp. 85-87; ADR 0124).
   unitOfMeasure: z
     .number({ error: MESSAGES.unitOfMeasure })
-    .int(MESSAGES.unitOfMeasure)
-    .positive(MESSAGES.unitOfMeasure)
+    .refine(isUnitOfMeasureCode, MESSAGES.unitOfMeasure)
     .nullish()
     .transform((value) => value ?? null),
 })

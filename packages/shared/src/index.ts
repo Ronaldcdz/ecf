@@ -42,6 +42,12 @@ export type {
   ServicioInput,
 } from './servicios/servicio'
 export {
+  isUnitOfMeasureCode,
+  UNITS_OF_MEASURE,
+  unitOfMeasureOf,
+} from './servicios/tabla-iv'
+export type { TablaIVEntry } from './servicios/tabla-iv'
+export {
   errorMessageSchema,
   validationErrorsFrom,
   validationErrorsSchema,
