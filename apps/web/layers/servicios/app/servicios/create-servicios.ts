@@ -46,6 +46,15 @@ export function createServicios({
   state,
   reportError = (error) => console.error(error),
 }: ServiciosDependencies) {
+  // Reporting is a side task: a reporter that breaks must not break the load (review R3-002).
+  function report(error: unknown): void {
+    try {
+      reportError(error)
+    } catch {
+      // Nothing else to do: the user still gets the load message.
+    }
+  }
+
   function keepSaved(saved: Servicio): void {
     state.servicios.value = upsertServicio(state.servicios.value, saved)
     state.loads.value.savedDuringLoad.push(saved)
@@ -70,7 +79,7 @@ export function createServicios({
         // Only a ServiciosError carries a text written for the user; anything else (a bug,
         // a value that is not an Error) is reported first, even from a load a newer one replaced.
         const expected = error instanceof ServiciosError
-        if (!expected) reportError(error)
+        if (!expected) report(error)
         if (thisLoad !== state.loads.value.latest) return
         // The old list stays, so a failed reload does not wipe what the user already saw.
         state.errorMessage.value = expected ? error.message : LOAD_FAILED_MESSAGE

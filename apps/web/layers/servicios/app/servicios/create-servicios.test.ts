@@ -2,12 +2,17 @@
  * The state of the services list: loading, success, error and empty (S14), and how a save
  * changes the list with no second call, as in clientes (ADR 0117). The browser pieces are passed in, so these tests use fakes.
  */
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import type { Servicio } from '@ecf/shared'
 import { createServicios } from './create-servicios'
 import type { ServiciosApi, ServiciosState } from './create-servicios'
 import { LOAD_FAILED_MESSAGE, ServiciosError } from './servicios-request'
+
+// Review R3-001 (fourth review): a spy is restored even when its test fails.
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 const make = (n: number, name: string): Servicio => ({
   id: `00000000-0000-4000-9000-${String(n).padStart(12, '0')}`,
@@ -286,6 +291,48 @@ describe('load: reporting unexpected failures', () => {
     expect(state.servicios.value.map((s) => s.name)).toEqual(['Nuevo'])
   })
 
+  // Review R3-002 (fourth review): reporting is a side task; if it breaks, the load still ends normally.
+  it('still shows the load error when the reporter itself fails', async () => {
+    const state = newState()
+    const servicios = createServicios({
+      api: fullApi({ list: () => Promise.reject(new TypeError('bug')) }),
+      state,
+      reportError: () => {
+        throw new Error('reporter down')
+      },
+    })
+
+    await expect(servicios.load()).resolves.toBeUndefined()
+    expect(state.status.value).toBe('error')
+    expect(state.errorMessage.value).toBe(LOAD_FAILED_MESSAGE)
+  })
+
+  it('ends a replaced load quietly when the reporter itself fails', async () => {
+    const answers: Array<{
+      resolve: (list: Servicio[]) => void
+      reject: (error: unknown) => void
+    }> = []
+    const state = newState()
+    const servicios = createServicios({
+      api: fullApi({
+        list: () => new Promise((resolve, reject) => answers.push({ resolve, reject })),
+      }),
+      state,
+      reportError: () => {
+        throw new Error('reporter down')
+      },
+    })
+
+    const older = servicios.load()
+    const newer = servicios.load()
+    answers[1]?.resolve([make(2, 'Nuevo')])
+    await newer
+    answers[0]?.reject(new TypeError('bug'))
+
+    await expect(older).resolves.toBeUndefined()
+    expect(state.status.value).toBe('success')
+  })
+
   it('writes an unexpected failure to the browser console when no reporter is given', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     const bug = new TypeError('Cannot read properties of undefined')
@@ -297,7 +344,6 @@ describe('load: reporting unexpected failures', () => {
     await servicios.load()
 
     expect(consoleError).toHaveBeenCalledWith(bug)
-    consoleError.mockRestore()
   })
 })
 
