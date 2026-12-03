@@ -49,24 +49,29 @@ function check(body: unknown): Checked {
 export function createServiciosStore(
   seed: readonly Servicio[],
 ): ServiciosStore {
-  // A copy, so the seed constant is never changed by a create or an update.
-  let servicios: Servicio[] = [...seed]
+  // Copies of every service, so a create or an update never changes the seed constant.
+  let servicios: Servicio[] = seed.map((s) => ({ ...s }))
 
   return {
     // Sorted by name, A to Z (S12, ADR 0130), with the rule shared with the browser.
+    // Copies too, so a caller that changes a returned service does not change the store.
     list() {
-      return { status: 200, body: sortServicios(servicios) }
+      return {
+        status: 200,
+        body: sortServicios(servicios).map((s) => ({ ...s })),
+      }
     },
 
     create(body) {
       const checked = check(body)
       if (!checked.ok) return { status: 400, body: checked.errors }
-      const servicio: Servicio = { id: randomUUID(), ...checked.data }
+      const servicio: Servicio = { ...checked.data, id: randomUUID() }
       servicios = [...servicios, servicio]
       return { status: 201, body: servicio }
     },
 
-    // The id comes from the URL; an `id` in the body is dropped by the schema.
+    // The id comes from the URL. The schema already drops an `id` in the body, and `id` goes
+    // last in the object, so the URL id wins even if that ever changes.
     update(id, body) {
       // 404 first: there is nothing to validate against a service that does not exist.
       if (!servicios.some((s) => s.id === id)) {
@@ -74,7 +79,7 @@ export function createServiciosStore(
       }
       const checked = check(body)
       if (!checked.ok) return { status: 400, body: checked.errors }
-      const servicio: Servicio = { id, ...checked.data }
+      const servicio: Servicio = { ...checked.data, id }
       servicios = servicios.map((s) => (s.id === id ? servicio : s))
       return { status: 200, body: servicio }
     },

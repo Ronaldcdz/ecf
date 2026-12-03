@@ -61,10 +61,19 @@ describe('GET: list', () => {
     expect(names).toEqual(sorted)
   })
 
-  it('does not let the caller change the stored services', () => {
+  it('does not let the caller change the stored list', () => {
     const store = freshStore()
     store.list().body.length = 0
     expect(store.list().body).toHaveLength(20)
+  })
+
+  it('does not let the caller change a stored service through the list', () => {
+    const store = freshStore()
+    const item = store.list().body[0]
+    if (!item) throw new Error('the list is empty')
+    item.unitPrice = 1
+    expect(store.list().body[0]?.unitPrice).not.toBe(1)
+    expect(SEED_SERVICIOS.some((s) => s.unitPrice === 1)).toBe(false)
   })
 })
 

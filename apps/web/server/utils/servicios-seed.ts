@@ -3,6 +3,7 @@ import type { Servicio } from '@ecf/shared'
 // The 20 sample services the mock starts with (S13, ADR 0131). All data is invented.
 // They cover the four ITBIS rates (ADR 0123), bienes and servicios (ADR 0121), and some leave
 // the optional fields empty (null), so the list and the form can be tried with both.
+// ITBIS rate codes (DGII <IndicadorFacturacion>, ADR 0123): 1 = 18 %, 2 = 16 %, 3 = 0 %, 4 = Exento.
 // The rates are examples only: which rate a real item takes is the business's decision.
 // Units of measure are Tabla IV codes (docs/dgii/formato-e-cf-v1.0.pdf pp. 85-87): 12 Día,
 // 13 Docena, 19 Hora, 23 Libra, 24 Litro, 31 Paquete, 43 Unidad.
