@@ -27,7 +27,7 @@ Notion story: "Crear factura 31/32 con líneas, ITBIS y totales" (Fase 2 · Fact
 
 | ID | Task | Specs | Est. | Depends | Route | Status | Commit |
 |---|---|---|---|---|---|---|---|
-| T1 | Register decisions as ADRs | S5–S14 | 60 min | — | inline | pending | |
+| T1 | Register decisions as ADRs | S5–S14 | 60 min | — | inline | done (ADRs 0137–0148; assess: passive, no review) | 0d92b49 |
 | T2 | Update the Nueva factura design and design the emitted invoice and draft modals | S4, S5, S12, S13, S15, S16 | 90 min | T1 | inline | pending | |
 | T3 | Money and totals calculation in `packages/shared` + tests | S2, S6, S7, S9 | 120 min | T1 | inline | pending | |
 | T4 | Invoice schema in `packages/shared` + tests | S3, S4, S8–S11 | 120 min | T3 | inline | pending | |
@@ -56,4 +56,5 @@ Total: 1,050 min. Route: inline for every task (no Writer trigger: tasks depend 
   10. Autosave; the modal discards. "Por si se cierra la página o pasa algo, por si acaso."
   11. Draft in the browser. "Porque no es tan importante como para saturar la base de datos."
   12. Ask before restoring. "En este caso siempre hay que dejar que el usuario decida."
-- **L3** (2026-12-04) — Next: Ronald reviews this document; after approval, create the Notion tasks, the branch and start T1.
+- **L3** (2026-12-04) — Ronald approved the document ("Sí"). Notion tasks T1–T10 created under the story with Semana 2026-11-30 and their dependencies; branch `feat/crear-factura-31-32` created from `main` at `882c4cf`.
+- **L4** (2026-12-04) — T1 done: ADRs 0137–0148, approved by Ronald ("Dale") and committed as `0d92b49`. ADR 0146 adds "emitting deletes the draft" as a consequence; ADR 0139 records that Ronald asked for Claude's recommendation before choosing. `gentle-ai review assess`: passive (`non_executable_only`), no review due. Next: T2 (design).
