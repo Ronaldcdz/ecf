@@ -23,7 +23,11 @@ export function useAuth() {
         cookie.value = null
       },
     },
-    store,
+    store: {
+      signIn: (session) => store.signIn(session),
+      signOut: () => store.signOut(),
+      email: () => store.user?.email ?? null,
+    },
     // Other layers clear what belongs to the user (the facturas layer deletes the invoice draft, ADR 0147)
     // by listening to this hook, so `auth` does not depend on them.
     signedOut: (email) => {

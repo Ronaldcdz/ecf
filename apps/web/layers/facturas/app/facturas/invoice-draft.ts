@@ -18,6 +18,22 @@ export interface InvoiceDraft {
 
 export type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
+// Used when the browser refuses the storage itself (site data blocked): no draft, and the form keeps working.
+const NO_STORAGE: DraftStorage = {
+  getItem: () => null,
+  setItem: () => {},
+  removeItem: () => {},
+}
+
+/** The browser's `localStorage`; reading the property can throw (SecurityError), so it is asked for here. */
+export function browserStorage(): DraftStorage {
+  try {
+    return window.localStorage
+  } catch {
+    return NO_STORAGE
+  }
+}
+
 export function draftKey(email: string): string {
   return `ecf:factura-borrador:${email}`
 }
@@ -27,7 +43,12 @@ export function readDraft(
   storage: DraftStorage,
   email: string,
 ): InvoiceDraft | null {
-  const saved = storage.getItem(draftKey(email))
+  let saved: string | null
+  try {
+    saved = storage.getItem(draftKey(email))
+  } catch {
+    return null
+  }
   if (saved === null) return null
   let value: unknown
   try {
@@ -37,7 +58,7 @@ export function readDraft(
   }
   const draft = invoiceDraftSchema.safeParse(value)
   if (!draft.success) {
-    storage.removeItem(draftKey(email))
+    removeDraft(storage, email)
     return null
   }
   // JSON drops a rate not chosen yet; the editor's row always has the key, even when it is undefined.
@@ -61,7 +82,11 @@ export function writeDraft(
 }
 
 export function removeDraft(storage: DraftStorage, email: string): void {
-  storage.removeItem(draftKey(email))
+  try {
+    storage.removeItem(draftKey(email))
+  } catch {
+    // Nothing to do: a browser that refuses the storage keeps no draft either.
+  }
 }
 
 /** A line without its row key, to compare what the user typed. */

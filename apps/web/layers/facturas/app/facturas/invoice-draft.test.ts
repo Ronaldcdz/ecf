@@ -89,6 +89,22 @@ describe('writeDraft, readDraft and removeDraft', () => {
     expect(storage.items.size).toBe(0)
   })
 
+  it('does not fail when the browser refuses to read or delete (site data blocked): there is just no draft', () => {
+    const blocked: DraftStorage = {
+      getItem: () => {
+        throw new Error('SecurityError')
+      },
+      setItem: () => {
+        throw new Error('SecurityError')
+      },
+      removeItem: () => {
+        throw new Error('SecurityError')
+      },
+    }
+    expect(readDraft(blocked, EMAIL)).toBeNull()
+    expect(() => removeDraft(blocked, EMAIL)).not.toThrow()
+  })
+
   it('does not fail when the browser refuses to save (full storage): the form keeps working', () => {
     const storage: DraftStorage = {
       ...fakeStorage(),

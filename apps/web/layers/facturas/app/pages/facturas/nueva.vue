@@ -14,6 +14,7 @@ import type { FormErrorEvent, FormSubmitEvent } from '@nuxt/ui'
 import { FacturasError } from '../../facturas/facturas-request'
 import { formErrorsFrom } from '../../facturas/invoice-emitted'
 import {
+  browserStorage,
   draftSummary,
   hasChanges,
   readDraft,
@@ -77,7 +78,7 @@ const changed = computed(() =>
 onMounted(() => {
   if (clientesStatus.value === 'idle') void loadClientes()
   if (serviciosStatus.value === 'idle') void loadServicios()
-  if (email.value) savedDraft.value = readDraft(localStorage, email.value)
+  if (email.value) savedDraft.value = readDraft(browserStorage(), email.value)
 })
 
 // Autosave while the user types (ADR 0146). Not while the draft question is open, so the saved draft is not
@@ -87,10 +88,10 @@ watch(
   () => {
     if (!email.value || savedDraft.value || leaveAllowed) return
     if (!changed.value) {
-      removeDraft(localStorage, email.value)
+      removeDraft(browserStorage(), email.value)
       return
     }
-    writeDraft(localStorage, email.value, {
+    writeDraft(browserStorage(), email.value, {
       savedAt: new Date().toISOString(),
       header: { ...header },
       lines: lines.value,
@@ -110,7 +111,7 @@ function continueDraft() {
 }
 
 function startNew() {
-  if (email.value) removeDraft(localStorage, email.value)
+  if (email.value) removeDraft(browserStorage(), email.value)
   savedDraft.value = null
 }
 
@@ -126,9 +127,10 @@ onBeforeRouteLeave((to) => {
 async function leave(discard: boolean) {
   const to = pendingLeave.value
   pendingLeave.value = null
-  if (discard && email.value) removeDraft(localStorage, email.value)
+  if (discard && email.value) removeDraft(browserStorage(), email.value)
   leaveAllowed = true
-  if (to) await navigateTo(to)
+  // A leave cancelled on the way (another guard) keeps the user here: autosave and the question come back.
+  if (to && (await navigateTo(to))) leaveAllowed = false
 }
 
 function onTypeChange(type: ECfTypeCode) {
@@ -175,9 +177,9 @@ async function onSubmit(event: FormSubmitEvent<InvoiceData>) {
   try {
     const invoice = await emitInvoice(event.data)
     // Emitting deletes the draft (ADR 0146) and leaves with no question.
-    if (email.value) removeDraft(localStorage, email.value)
+    if (email.value) removeDraft(browserStorage(), email.value)
     leaveAllowed = true
-    await navigateTo(`/facturas/${invoice.id}`)
+    if (await navigateTo(`/facturas/${invoice.id}`)) leaveAllowed = false
   } catch (error) {
     // A 400 puts each message under its field, as if the form had found it (`lines.0.quantity`, `clienteId`).
     const known = error instanceof FacturasError

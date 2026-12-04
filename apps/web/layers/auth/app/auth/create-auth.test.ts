@@ -35,6 +35,7 @@ function setup(
       },
     },
     store: {
+      email: () => state.store?.email ?? null,
       signIn: (value) => {
         state.store = value
       },
@@ -90,6 +91,16 @@ describe('logout', () => {
 
     expect(state.cookie).toBeNull()
     expect(state.store).toBeNull()
+  })
+
+  it('still tells who signed out when the cookie is already gone, from the session in the store', async () => {
+    const { auth, state } = setup()
+    await auth.login(credentials)
+    state.cookie = null
+
+    auth.logout()
+
+    expect(state.signedOut).toEqual(['demo@facturard.do'])
   })
 
   it('tells who signed out, so the invoice draft of that user can be deleted (ADR 0147)', async () => {

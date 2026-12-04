@@ -12,6 +12,8 @@ export interface AuthDependencies {
   store: {
     signIn: (session: Session) => void
     signOut: () => void
+    /** The email of the session in the store, or null when signed out. */
+    email: () => string | null
   }
   /** Called on logout with the email of the session, so other layers clear what belongs to that user. */
   signedOut?: (email: string) => void
@@ -41,10 +43,12 @@ export function createAuth({
     logout(): void {
       // The cookie says who is signing out: each `useAuth()` builds its own `createAuth`, so no variable here
       // would know it.
+      // If the cookie is already gone, the store still knows.
       const saved = sessionSchema.safeParse(cookie.read())
+      const email = saved.success ? saved.data.email : store.email()
       cookie.clear()
       store.signOut()
-      if (saved.success) signedOut(saved.data.email)
+      if (email !== null) signedOut(email)
     },
 
     restore(): void {
