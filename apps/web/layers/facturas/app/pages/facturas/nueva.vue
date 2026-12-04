@@ -179,7 +179,9 @@ async function onSubmit(event: FormSubmitEvent<InvoiceData>) {
     // Emitting deletes the draft (ADR 0146) and leaves with no question.
     if (email.value) removeDraft(browserStorage(), email.value)
     leaveAllowed = true
-    if (await navigateTo(`/facturas/${invoice.id}`)) leaveAllowed = false
+    // No reset here if this navigation fails: the invoice is already emitted, so its data must never come
+    // back as a draft that could be emitted twice.
+    await navigateTo(`/facturas/${invoice.id}`)
   } catch (error) {
     // A 400 puts each message under its field, as if the form had found it (`lines.0.quantity`, `clienteId`).
     const known = error instanceof FacturasError

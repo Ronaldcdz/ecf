@@ -1,11 +1,12 @@
 // The invoice draft (S12, S13; ADRs 0146–0148, 0150, 0157): kept in the browser, one per user, and summed
 // up in the "Tienes una factura sin emitir" modal. The storage is a small fake, so each rule is tested alone.
 import type { Cliente } from '@ecf/shared'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { emptyInvoiceForm } from './invoice-form'
 import { emptyLine } from './invoice-lines'
 import type { LineForm } from './invoice-lines'
 import {
+  browserStorage,
   draftKey,
   draftSummary,
   hasChanges,
@@ -174,5 +175,22 @@ describe('draftSummary ("Tienes una factura sin emitir", ADR 0150)', () => {
     expect(noClient.typeAndClient).toBe('31 · Sin cliente')
     expect(noClient.linesAndTotal).toBe('1 línea · RD$ 7,080.00')
     expect(draftSummary(draft(), []).typeAndClient).toBe('31 · Sin cliente')
+  })
+})
+
+describe('browserStorage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('gives a storage with no draft when the browser refuses `localStorage` itself (SecurityError)', () => {
+    vi.stubGlobal('window', {
+      get localStorage(): Storage {
+        throw new Error('SecurityError')
+      },
+    })
+    const storage = browserStorage()
+    expect(() => writeDraft(storage, EMAIL, draft())).not.toThrow()
+    expect(readDraft(storage, EMAIL)).toBeNull()
   })
 })
