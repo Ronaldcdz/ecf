@@ -436,6 +436,58 @@ function emitted(overrides: Record<string, unknown> = {}) {
   }
 }
 
+describe('invoiceInputSchema: every error at once (S3)', () => {
+  it('reports the missing client and a line with no price together, not one after the other', () => {
+    expect(
+      errorsFor(
+        invoice({ clienteId: null, lines: [line({ unitPrice: undefined })] }),
+      ),
+    ).toEqual({
+      clienteId: ['Elige el cliente.'],
+      'lines.0.unitPrice': [expect.any(String)],
+    })
+  })
+
+  it('reports the payment rules while a line is still invalid', () => {
+    const errors = errorsFor(
+      invoice({
+        paymentType: 2,
+        paymentDueDate: null,
+        lines: [line({ unitPrice: undefined })],
+      }),
+    )
+    expect(Object.keys(errors).sort()).toEqual([
+      'lines.0.unitPrice',
+      'paymentDueDate',
+    ])
+  })
+
+  it('still checks the RD$250,000 buyer rule when a payment rule failed (both rules, one answer)', () => {
+    // 211,864.41 + 18 % ITBIS = 250,000.00 exactly.
+    const errors = errorsFor(
+      invoice({
+        type: 32,
+        clienteId: null,
+        paymentType: 2,
+        paymentDueDate: null,
+        lines: [line({ unitPrice: 211_864.41 })],
+      }),
+    )
+    expect(Object.keys(errors).sort()).toEqual(['clienteId', 'paymentDueDate'])
+  })
+
+  it('waits for valid lines to check the RD$250,000 buyer rule of an e-CF 32, which needs the total', () => {
+    const errors = errorsFor(
+      invoice({
+        type: 32,
+        clienteId: null,
+        lines: [line({ unitPrice: undefined })],
+      }),
+    )
+    expect(Object.keys(errors)).toEqual(['lines.0.unitPrice'])
+  })
+})
+
 describe('formatEncf: the e-NCF number (ADR 0055)', () => {
   it('writes E, the type and the sequence in 10 digits', () => {
     expect(formatEncf(31, 1)).toBe('E310000000001')

@@ -174,37 +174,88 @@ const lineSchema = servicioInputSchema
   }))
 
 /** What the "Nueva factura" form sends to `POST /api/facturas`. */
+const invoiceInputShape = {
+  type: z.literal([31, 32], { error: MESSAGES.type }),
+  // YYYY-MM-DD; today by default, editable, never in the future (ADRs 0140, 0141).
+  issueDate: z.iso
+    .date({ error: MESSAGES.issueDate })
+    .refine((date) => date <= todayInSantoDomingo(), MESSAGES.issueDateFuture),
+  incomeType: z.literal([1, 2, 3, 4, 5, 6], { error: MESSAGES.incomeType }),
+  clienteId: z.uuid({ error: MESSAGES.cliente }).nullable(),
+  paymentType: z.literal([1, 2, 3], { error: MESSAGES.paymentType }),
+  paymentMethod: z
+    .literal([1, 2, 3, 4, 5, 6, 7, 8], { error: MESSAGES.paymentMethod })
+    .nullable(),
+  paymentDueDate: z.iso.date({ error: MESSAGES.paymentDueDate }).nullable(),
+  lines: z
+    .array(lineSchema)
+    .min(1, MESSAGES.lines)
+    .max(INVOICE_LINES_MAX, MESSAGES.linesMax),
+}
+
+// The header fields the header rules read; `when` below checks them before those rules run.
+const headerFieldsSchema = z.object(invoiceInputShape).pick({
+  type: true,
+  issueDate: true,
+  clienteId: true,
+  paymentType: true,
+  paymentMethod: true,
+  paymentDueDate: true,
+})
+
 export const invoiceInputSchema = z
-  .object({
-    type: z.literal([31, 32], { error: MESSAGES.type }),
-    // YYYY-MM-DD; today by default, editable, never in the future (ADRs 0140, 0141).
-    issueDate: z.iso
-      .date({ error: MESSAGES.issueDate })
-      .refine(
-        (date) => date <= todayInSantoDomingo(),
-        MESSAGES.issueDateFuture,
-      ),
-    incomeType: z.literal([1, 2, 3, 4, 5, 6], { error: MESSAGES.incomeType }),
-    clienteId: z.uuid({ error: MESSAGES.cliente }).nullable(),
-    paymentType: z.literal([1, 2, 3], { error: MESSAGES.paymentType }),
-    paymentMethod: z
-      .literal([1, 2, 3, 4, 5, 6, 7, 8], { error: MESSAGES.paymentMethod })
-      .nullable(),
-    paymentDueDate: z.iso.date({ error: MESSAGES.paymentDueDate }).nullable(),
-    lines: z
-      .array(lineSchema)
-      .min(1, MESSAGES.lines)
-      .max(INVOICE_LINES_MAX, MESSAGES.linesMax),
-  })
+  .object(invoiceInputShape)
+  // Rules between header fields. They run as soon as the fields they read are valid, even while a line is
+  // still wrong, so the form shows every error at once (S3). By default Zod skips an object's refinements
+  // when a field inside it failed.
+  .superRefine(
+    (invoice, ctx) => {
+      const is31 = invoice.type === 31
+      if (is31 && invoice.clienteId === null) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['clienteId'],
+          message: MESSAGES.cliente,
+        })
+      }
+      // "Las facturas por entrega gratuita (código 3), no son válidas para crédito fiscal" (field 9, p. 8).
+      if (is31 && invoice.paymentType === PAYMENT_FREE) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['paymentType'],
+          message: MESSAGES.paymentFreeOn31,
+        })
+      }
+      // Field 10 <FechaLimitePago>: only on credit, and "≥ Fecha de emisión" (p. 8).
+      if (invoice.paymentType === PAYMENT_CREDIT) {
+        if (invoice.paymentDueDate === null) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['paymentDueDate'],
+            message: MESSAGES.paymentDueDate,
+          })
+        } else if (invoice.paymentDueDate < invoice.issueDate) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['paymentDueDate'],
+            message: MESSAGES.paymentDueDateBeforeIssue,
+          })
+        }
+      }
+      // "Si la forma de pago corresponde al tipo 5 el e-CF debe ser tipo 32" (field 12, p. 8).
+      if (is31 && invoice.paymentMethod === METHOD_GIFT_CERTIFICATES) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['paymentMethod'],
+          message: MESSAGES.giftCertificatesOn31,
+        })
+      }
+    },
+    { when: (payload) => headerFieldsSchema.safeParse(payload.value).success },
+  )
+  // The buyer rule of an e-CF 32 needs the total, so it waits until the lines are valid (Zod's default).
   .superRefine((invoice, ctx) => {
     const is31 = invoice.type === 31
-    if (is31 && invoice.clienteId === null) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['clienteId'],
-        message: MESSAGES.cliente,
-      })
-    }
     if (!is31 && invoice.clienteId === null) {
       const { totalCents } = invoiceTotals(invoice.lines)
       if (totalCents >= CONSUMO_BUYER_THRESHOLD_CENTS) {
@@ -214,38 +265,6 @@ export const invoiceInputSchema = z
           message: MESSAGES.clienteOverThreshold,
         })
       }
-    }
-    // "Las facturas por entrega gratuita (código 3), no son válidas para crédito fiscal" (field 9, p. 8).
-    if (is31 && invoice.paymentType === PAYMENT_FREE) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['paymentType'],
-        message: MESSAGES.paymentFreeOn31,
-      })
-    }
-    // Field 10 <FechaLimitePago>: only on credit, and "≥ Fecha de emisión" (p. 8).
-    if (invoice.paymentType === PAYMENT_CREDIT) {
-      if (invoice.paymentDueDate === null) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['paymentDueDate'],
-          message: MESSAGES.paymentDueDate,
-        })
-      } else if (invoice.paymentDueDate < invoice.issueDate) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['paymentDueDate'],
-          message: MESSAGES.paymentDueDateBeforeIssue,
-        })
-      }
-    }
-    // "Si la forma de pago corresponde al tipo 5 el e-CF debe ser tipo 32" (field 12, p. 8).
-    if (is31 && invoice.paymentMethod === METHOD_GIFT_CERTIFICATES) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['paymentMethod'],
-        message: MESSAGES.giftCertificatesOn31,
-      })
     }
   })
   // A field hidden for the chosen options is not sent (ADR 0052): the due date exists only on credit.
