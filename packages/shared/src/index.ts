@@ -53,6 +53,7 @@ export {
   E_CF_TYPES,
   formatEncf,
   INCOME_TYPES,
+  INVOICE_LINE_GROSS_MAX_CENTS,
   INVOICE_LINES_MAX,
   invoiceInputSchema,
   invoiceSchema,

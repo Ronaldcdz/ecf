@@ -14,7 +14,7 @@ import {
 } from './invoice-form'
 
 describe('emptyInvoiceForm', () => {
-  it('starts as an e-CF 31 issued today, income type 01, paid in cash, with no client and no lines', () => {
+  it('starts as an e-CF 31 issued today, income type 01, paid in cash, with no client', () => {
     expect(emptyInvoiceForm('2026-12-04')).toEqual({
       type: 31,
       issueDate: '2026-12-04',
@@ -23,7 +23,6 @@ describe('emptyInvoiceForm', () => {
       paymentType: 1,
       paymentMethod: null,
       paymentDueDate: null,
-      lines: [],
     })
   })
 })

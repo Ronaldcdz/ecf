@@ -9,12 +9,12 @@ import {
 import type {
   ECfTypeCode,
   IncomeTypeCode,
-  InvoiceInput,
   PaymentMethodCode,
   PaymentTypeCode,
 } from '@ecf/shared'
 
-// What the user is editing, validated by `invoiceInputSchema` of `packages/shared`.
+// The header the user is editing. The lines live apart, as typed text (`invoice-lines.ts`); the page joins
+// both into the object `invoiceInputSchema` validates.
 export interface InvoiceFormState {
   type: ECfTypeCode
   issueDate: string
@@ -23,7 +23,6 @@ export interface InvoiceFormState {
   paymentType: PaymentTypeCode
   paymentMethod: PaymentMethodCode | null
   paymentDueDate: string | null
-  lines: InvoiceInput['lines']
 }
 
 export interface FormItem<V> {
@@ -34,7 +33,7 @@ export interface FormItem<V> {
 const PAYMENT_FREE = 3
 const METHOD_GIFT_CERTIFICATES = 5
 
-/** A new invoice: e-CF 31 (ADR 0047), today (ADR 0140), income type 01 (ADR 0054), paid in cash. */
+/** A new invoice header: e-CF 31 (ADR 0047), today (ADR 0140), income type 01 (ADR 0054), paid in cash. */
 export function emptyInvoiceForm(today: string): InvoiceFormState {
   return {
     type: 31,
@@ -44,7 +43,6 @@ export function emptyInvoiceForm(today: string): InvoiceFormState {
     paymentType: 1,
     paymentMethod: null,
     paymentDueDate: null,
-    lines: [],
   }
 }
 

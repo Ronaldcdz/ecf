@@ -12,6 +12,7 @@ import {
   paymentMethodItems,
   paymentTypeOptions,
 } from '../facturas/invoice-form'
+import { paymentMethodFromSelect } from '../facturas/invoice-lines'
 
 const props = defineProps<{ type: ECfTypeCode }>()
 const paymentType = defineModel<PaymentTypeCode>('paymentType', {
@@ -25,19 +26,16 @@ const paymentDueDate = defineModel<string | null>('paymentDueDate', {
 })
 
 const options = computed(() => paymentTypeOptions(props.type))
-// The method is optional: "Sin especificar" (0 in the list) sends null, so the user can clear it.
-// Looking the value up in the typed list gives a PaymentMethodCode with no cast.
+// The method is optional: "Sin especificar" is 0 in the list and sends null (paymentMethodFromSelect).
 const NO_METHOD = 0
-const codes = computed(() => paymentMethodItems(props.type))
 const methods = computed(() => [
   { label: 'Sin especificar', value: NO_METHOD },
-  ...codes.value,
+  ...paymentMethodItems(props.type),
 ])
 const method = computed<number>({
   get: () => paymentMethod.value ?? NO_METHOD,
   set: (value) => {
-    paymentMethod.value =
-      codes.value.find((m) => m.value === value)?.value ?? null
+    paymentMethod.value = paymentMethodFromSelect(value, props.type)
   },
 })
 const inputDate = useTemplateRef('inputDate')

@@ -54,7 +54,7 @@ const METHOD_GIFT_CERTIFICATES = 5
 export const INVOICE_LINES_MAX = 100
 // Highest price × quantity of one line (decision of T4): the same cap as the service price (ADR 0136).
 // 100 lines at this cap, plus ITBIS, stay far below Number.MAX_SAFE_INTEGER in cents.
-const LINE_GROSS_MAX_CENTS = 99_999_999_999
+export const INVOICE_LINE_GROSS_MAX_CENTS = 99_999_999_999
 // BigInt(100) instead of the literal 100n: Vite's dependency step targets es2019, where esbuild warns about literals.
 const HUNDRED = BigInt(100)
 // "≥ DOP$250,000.00": the e-CF 32 needs the buyer from this total (Formato pp. 11–12; ADR 0049).
@@ -148,7 +148,7 @@ const lineSchema = servicioInputSchema
     // Compared as BigInt, so a huge quantity gives this message instead of an exception (T4).
     const grossHundredthCents =
       BigInt(toCents(line.unitPrice)) * BigInt(toHundredths(line.quantity))
-    if (grossHundredthCents > BigInt(LINE_GROSS_MAX_CENTS) * HUNDRED) {
+    if (grossHundredthCents > BigInt(INVOICE_LINE_GROSS_MAX_CENTS) * HUNDRED) {
       ctx.addIssue({
         code: 'custom',
         path: ['quantity'],
