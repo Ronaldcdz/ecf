@@ -9,6 +9,7 @@ import { useSessionStore } from './session'
 const session = {
   user: { name: 'Ana Pérez' },
   company: { name: 'Comercial Ejemplo SRL' },
+  email: 'demo@facturard.do',
 }
 
 describe('useSessionStore', () => {
@@ -25,12 +26,15 @@ describe('useSessionStore', () => {
     expect(store.isSignedIn).toBe(false)
   })
 
-  it('signIn keeps the user and the company of the session', () => {
+  it('signIn keeps the user (with the email of the login, ADR 0157) and the company of the session', () => {
     const store = useSessionStore()
 
     store.signIn(session)
 
-    expect(store.user).toEqual({ name: 'Ana Pérez' })
+    expect(store.user).toEqual({
+      name: 'Ana Pérez',
+      email: 'demo@facturard.do',
+    })
     expect(store.activeCompany).toEqual({ name: 'Comercial Ejemplo SRL' })
     expect(store.isSignedIn).toBe(true)
   })

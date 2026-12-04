@@ -1,9 +1,11 @@
-import type { LoginResponse } from '@ecf/shared'
+import type { Session } from '@ecf/shared'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 export interface SessionUser {
   name: string
+  /** The email the user signed in with; the invoice draft key uses it (ADR 0157). */
+  email: string
 }
 
 export interface SessionCompany {
@@ -16,8 +18,8 @@ export const useSessionStore = defineStore('session', () => {
   const activeCompany = ref<SessionCompany | null>(null)
   const isSignedIn = computed(() => user.value !== null)
 
-  function signIn(session: LoginResponse) {
-    user.value = session.user
+  function signIn(session: Session) {
+    user.value = { ...session.user, email: session.email }
     activeCompany.value = session.company
   }
 

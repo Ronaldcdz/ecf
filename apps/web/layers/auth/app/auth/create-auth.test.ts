@@ -8,20 +8,23 @@ import { AuthError } from './login-request'
 import { createAuth } from './create-auth'
 
 const credentials = { email: 'demo@facturard.do', password: 'demo1234' }
-const session = {
+// What the login answers, and the session the app keeps: the answer plus the email (ADR 0157).
+const answer = {
   user: { name: 'Ana Pérez' },
   company: { name: 'Comercial Ejemplo SRL' },
 }
+const session = { ...answer, email: 'demo@facturard.do' }
 
 function setup(
-  options: { cookie?: unknown; request?: () => Promise<typeof session> } = {},
+  options: { cookie?: unknown; request?: () => Promise<typeof answer> } = {},
 ) {
   const state = {
     cookie: options.cookie ?? null,
     store: null as typeof session | null,
+    signedOut: [] as string[],
   }
   const auth = createAuth({
-    request: options.request ?? (() => Promise.resolve(session)),
+    request: options.request ?? (() => Promise.resolve(answer)),
     cookie: {
       read: () => state.cookie,
       write: (value) => {
@@ -39,6 +42,9 @@ function setup(
         state.store = null
       },
     },
+    signedOut: (email) => {
+      state.signedOut.push(email)
+    },
   })
   return { auth, state }
 }
@@ -51,6 +57,14 @@ describe('login', () => {
 
     expect(state.cookie).toEqual(session)
     expect(state.store).toEqual(session)
+  })
+
+  it('keeps the email as the login normalizes it: no spaces, lowercase (ADR 0074)', async () => {
+    const { auth, state } = setup()
+
+    await auth.login({ email: '  Demo@FacturaRD.do ', password: 'demo1234' })
+
+    expect(state.store?.email).toBe('demo@facturard.do')
   })
 
   it('keeps nothing when the credentials are wrong, and passes the error on', async () => {
@@ -77,9 +91,27 @@ describe('logout', () => {
     expect(state.cookie).toBeNull()
     expect(state.store).toBeNull()
   })
+
+  it('tells who signed out, so the invoice draft of that user can be deleted (ADR 0147)', async () => {
+    const { auth, state } = setup()
+    await auth.login(credentials)
+
+    auth.logout()
+
+    expect(state.signedOut).toEqual(['demo@facturard.do'])
+  })
 })
 
 describe('restore (after a reload)', () => {
+  it('treats a session saved before ADR 0157, with no email, as signed out', () => {
+    const { auth, state } = setup({ cookie: answer })
+
+    auth.restore()
+
+    expect(state.store).toBeNull()
+    expect(state.cookie).toBeNull()
+  })
+
   it('fills the store from the session in the cookie', () => {
     const { auth, state } = setup({ cookie: session })
 
