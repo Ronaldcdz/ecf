@@ -13,6 +13,14 @@ import type { ECfTypeCode, InvoiceData } from '@ecf/shared'
 import type { FormErrorEvent, FormSubmitEvent } from '@nuxt/ui'
 import { FacturasError } from '../../facturas/facturas-request'
 import { formErrorsFrom } from '../../facturas/invoice-emitted'
+import {
+  draftSummary,
+  hasChanges,
+  readDraft,
+  removeDraft,
+  writeDraft,
+} from '../../facturas/invoice-draft'
+import type { InvoiceDraft } from '../../facturas/invoice-draft'
 import { emptyInvoiceForm, withType } from '../../facturas/invoice-form'
 import type { InvoiceFormState } from '../../facturas/invoice-form'
 import {
@@ -51,11 +59,77 @@ const {
   status: serviciosStatus,
   load: loadServicios,
 } = useServicios()
+// The draft (S12, S13): one per user, by the email of the session (ADRs 0147, 0157).
+const session = useSessionStore()
+const email = computed(() => session.user?.email ?? null)
+// A saved draft waiting for "Continuar borrador" or "Empezar una nueva" (ADR 0148).
+const savedDraft = ref<InvoiceDraft | null>(null)
+const draftRows = computed(() =>
+  savedDraft.value ? draftSummary(savedDraft.value, clientes.value) : null,
+)
+// Set right before a leave the user already decided (or after emitting): no more saving, no question.
+let leaveAllowed = false
+const changed = computed(() =>
+  hasChanges(header, lines.value, discountsOn.value, today),
+)
+
 // Each list loads once for the whole app (ADR 0088): coming back keeps it.
 onMounted(() => {
   if (clientesStatus.value === 'idle') void loadClientes()
   if (serviciosStatus.value === 'idle') void loadServicios()
+  if (email.value) savedDraft.value = readDraft(localStorage, email.value)
 })
+
+// Autosave while the user types (ADR 0146). Not while the draft question is open, so the saved draft is not
+// replaced by the empty form before the user chooses. Back to an untouched form, there is nothing to keep.
+watch(
+  [() => ({ ...header }), lines, discountsOn],
+  () => {
+    if (!email.value || savedDraft.value || leaveAllowed) return
+    if (!changed.value) {
+      removeDraft(localStorage, email.value)
+      return
+    }
+    writeDraft(localStorage, email.value, {
+      savedAt: new Date().toISOString(),
+      header: { ...header },
+      lines: lines.value,
+      discountsOn: discountsOn.value,
+    })
+  },
+  { deep: true },
+)
+
+function continueDraft() {
+  const draft = savedDraft.value
+  if (!draft) return
+  Object.assign(header, draft.header)
+  lines.value = draft.lines
+  discountsOn.value = draft.discountsOn
+  savedDraft.value = null
+}
+
+function startNew() {
+  if (email.value) removeDraft(localStorage, email.value)
+  savedDraft.value = null
+}
+
+// Leaving with changes asks first (ADR 0146). Closing the tab asks nothing: the draft is already saved.
+// Signing out leaves with no question: logging out deletes the draft (ADR 0147).
+const pendingLeave = ref<string | null>(null)
+onBeforeRouteLeave((to) => {
+  if (leaveAllowed || !session.isSignedIn || !changed.value) return true
+  pendingLeave.value = to.fullPath
+  return false
+})
+
+async function leave(discard: boolean) {
+  const to = pendingLeave.value
+  pendingLeave.value = null
+  if (discard && email.value) removeDraft(localStorage, email.value)
+  leaveAllowed = true
+  if (to) await navigateTo(to)
+}
 
 function onTypeChange(type: ECfTypeCode) {
   Object.assign(header, withType(header, type))
@@ -83,11 +157,16 @@ const form = useTemplateRef('form')
 const emitting = ref(false)
 const emitError = ref<string | null>(null)
 const missingClient = ref(false)
+// Choosing a client swaps the search for a card, so no input of the field tells the form it changed: ask it
+// to check that field again, which clears "Elige el cliente." shown when the search lost the focus.
 watch(
   () => header.clienteId,
   () => {
     missingClient.value = false
+    void form.value?.validate({ name: 'clienteId', silent: true })
   },
+  // After the render: UForm reads the new client from its `state` prop only once Vue has updated it.
+  { flush: 'post' },
 )
 
 async function onSubmit(event: FormSubmitEvent<InvoiceData>) {
@@ -95,6 +174,9 @@ async function onSubmit(event: FormSubmitEvent<InvoiceData>) {
   emitError.value = null
   try {
     const invoice = await emitInvoice(event.data)
+    // Emitting deletes the draft (ADR 0146) and leaves with no question.
+    if (email.value) removeDraft(localStorage, email.value)
+    leaveAllowed = true
     await navigateTo(`/facturas/${invoice.id}`)
   } catch (error) {
     // A 400 puts each message under its field, as if the form had found it (`lines.0.quantity`, `clienteId`).
@@ -189,5 +271,20 @@ function setDiscounts(on: boolean) {
         @click="form?.submit()"
       />
     </FacturaResumen>
+
+    <FacturaBorradorModal
+      :open="draftRows !== null"
+      :saved-at="draftRows?.savedAt ?? ''"
+      :type-and-client="draftRows?.typeAndClient ?? ''"
+      :lines-and-total="draftRows?.linesAndTotal ?? ''"
+      @continue="continueDraft"
+      @start-new="startNew"
+    />
+    <FacturaSalirModal
+      :open="pendingLeave !== null"
+      @keep="leave(false)"
+      @discard="leave(true)"
+      @stay="pendingLeave = null"
+    />
   </div>
 </template>

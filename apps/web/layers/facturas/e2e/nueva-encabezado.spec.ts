@@ -93,6 +93,8 @@ test('finds a client by name, shows it with its document, and lets the user chan
 
   await expect(page.getByText(FIRST.businessName)).toBeVisible()
   await expect(page.getByText('RNC 1-01-12345-6')).toBeVisible()
+  // Choosing clears "Elige el cliente." that the search showed when it lost the focus.
+  await expect(page.getByText('Elige el cliente.')).toHaveCount(0)
   await page.getByRole('button', { name: 'Cambiar cliente' }).click()
   await expect(search).toBeVisible()
 })
