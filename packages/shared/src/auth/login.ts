@@ -25,3 +25,13 @@ export const loginResponseSchema = z.object({
 })
 
 export type LoginResponse = z.infer<typeof loginResponseSchema>
+
+/**
+ * The session the app keeps (cookie and store): the login answer plus the email the user signed in with,
+ * already normalized by `loginSchema` (ADR 0157). The invoice draft key uses that email.
+ */
+export const sessionSchema = loginResponseSchema.extend({
+  email: z.email(),
+})
+
+export type Session = z.infer<typeof sessionSchema>

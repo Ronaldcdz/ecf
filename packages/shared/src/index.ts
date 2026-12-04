@@ -1,5 +1,10 @@
-export { loginResponseSchema, loginSchema } from './auth/login'
-export type { LoginData, LoginInput, LoginResponse } from './auth/login'
+export { loginResponseSchema, loginSchema, sessionSchema } from './auth/login'
+export type {
+  LoginData,
+  LoginInput,
+  LoginResponse,
+  Session,
+} from './auth/login'
 export {
   clienteInputSchema,
   clienteSchema,
@@ -72,6 +77,8 @@ export type {
   PaymentMethodCode,
   PaymentTypeCode,
 } from './facturas/factura'
+export { invoiceDraftSchema } from './facturas/borrador'
+export type { InvoiceDraftData } from './facturas/borrador'
 export {
   fromCents,
   invoiceTotals,

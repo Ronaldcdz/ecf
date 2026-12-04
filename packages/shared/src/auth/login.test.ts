@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { loginResponseSchema, loginSchema } from './login'
+import { loginResponseSchema, loginSchema, sessionSchema } from './login'
 
 // Messages come from the approved login design (odd/tasks/login-con-sesion-simulada.md, L4).
 const INVALID_EMAIL = 'Escribe un correo válido'
@@ -117,5 +117,23 @@ describe('loginResponseSchema', () => {
     expect(
       loginResponseSchema.safeParse({ ...session, user: { name: '' } }).success,
     ).toBe(false)
+  })
+})
+
+describe('sessionSchema (ADR 0157)', () => {
+  const answer = {
+    user: { name: 'Ana Pérez' },
+    company: { name: 'Comercial Ejemplo SRL' },
+  }
+
+  it('is the login answer plus the email the user signed in with', () => {
+    expect(
+      sessionSchema.safeParse({ ...answer, email: 'demo@facturard.do' })
+        .success,
+    ).toBe(true)
+  })
+
+  it('rejects a session with no email', () => {
+    expect(sessionSchema.safeParse(answer).success).toBe(false)
   })
 })
