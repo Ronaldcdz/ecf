@@ -50,6 +50,21 @@ export {
 } from './servicios/tabla-iv'
 export type { TablaIVEntry } from './servicios/tabla-iv'
 export {
+  fromCents,
+  invoiceTotals,
+  lineAmounts,
+  roundHalfUpDiv,
+  toCents,
+  toHundredths,
+} from './facturas/totales'
+export type {
+  InvoiceLineInput,
+  InvoiceTotals,
+  LineAmounts,
+  LineDiscount,
+  TaxedRateCode,
+} from './facturas/totales'
+export {
   errorMessageSchema,
   validationErrorsFrom,
   validationErrorsSchema,
