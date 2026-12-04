@@ -77,7 +77,9 @@ export function roundHalfUpDiv(
   const n = BigInt(numerator)
   const d = BigInt(divisor)
   // floor((2n + d) / 2d) = floor(n / d + 1/2): exact halves go up, as §13 says.
-  const result = (2n * n + d) / (2n * d)
+  // BigInt(2) instead of the literal 2n: Vite's dependency step targets es2019, where esbuild warns about literals.
+  const two = BigInt(2)
+  const result = (two * n + d) / (two * d)
   if (result > BigInt(Number.MAX_SAFE_INTEGER)) {
     throw new RangeError('The amount is too large to be represented exactly.')
   }

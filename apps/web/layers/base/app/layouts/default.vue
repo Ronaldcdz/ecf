@@ -28,9 +28,16 @@ async function signOut() {
   await navigateTo('/login')
 }
 
-// Each page sets `definePageMeta({ title })`; the header shows it.
+// Each page sets `definePageMeta({ title })`; the header shows it. A page inside a section also sets
+// `parent: { label, to }`, and the header shows the path "Facturas › Nueva factura" (approved design, T2).
 const route = useRoute()
 const title = computed(() => (typeof route.meta.title === 'string' ? route.meta.title : ''))
+const parent = computed(() => {
+  const value: unknown = route.meta.parent
+  if (typeof value !== 'object' || value === null) return null
+  const { label, to } = value as Record<string, unknown>
+  return typeof label === 'string' && typeof to === 'string' ? { label, to } : null
+})
 </script>
 
 <template>
@@ -100,6 +107,14 @@ const title = computed(() => (typeof route.meta.title === 'string' ? route.meta.
         <UDashboardNavbar :title="title">
           <template #leading>
             <UDashboardSidebarCollapse />
+          </template>
+
+          <template v-if="parent" #title>
+            <nav aria-label="Ruta" class="flex min-w-0 items-center gap-1.5">
+              <ULink :to="parent.to" class="truncate text-muted hover:text-highlighted">{{ parent.label }}</ULink>
+              <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-dimmed" aria-hidden="true" />
+              <h1 class="truncate font-semibold text-highlighted">{{ title }}</h1>
+            </nav>
           </template>
 
           <template #right>
