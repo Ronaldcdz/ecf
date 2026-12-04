@@ -30,8 +30,11 @@ export function itbisRateOf(code: ItbisRateCode): ItbisRate {
 }
 
 // Limits of the item fields, formato-e-cf-v1.0.pdf p. 36: 8 <NombreItem> 80, 10 <DescripcionItem> 1000.
-const NAME_MAX = 80
-const DESCRIPTION_MAX = 1000
+// Exported so the form's maxlength and counters use the same numbers as the schema (review R2-001).
+export const SERVICIO_NAME_MAX = 80
+export const SERVICIO_DESCRIPTION_MAX = 1000
+const NAME_MAX = SERVICIO_NAME_MAX
+const DESCRIPTION_MAX = SERVICIO_DESCRIPTION_MAX
 // Highest price (ADR 0136). The DGII allows 16 whole digits (field 25, p. 40), but a JS number keeps
 // only about 15-16 digits in total. This cap is far below the point where a number loses cents,
 // so hasAtMostTwoDecimals is reliable for every allowed price.

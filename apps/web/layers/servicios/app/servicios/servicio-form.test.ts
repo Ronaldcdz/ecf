@@ -228,4 +228,14 @@ describe('formErrorsFrom: the messages of the server, for the fields of the form
   it('gives no errors for no messages', () => {
     expect(formErrorsFrom({})).toEqual([])
   })
+
+  it('leaves out the messages of keys that are not fields of the form, which no field could show (review R3-002)', () => {
+    expect(
+      formErrorsFrom({
+        codigo: ['Campo desconocido.'],
+        unitPrice: ['Escribe el precio.'],
+      }),
+    ).toEqual([{ name: 'unitPrice', message: 'Escribe el precio.' }])
+    expect(formErrorsFrom({ codigo: ['Campo desconocido.'] })).toEqual([])
+  })
 })

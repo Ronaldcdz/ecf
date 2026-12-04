@@ -2,7 +2,11 @@
 // The create/edit modal (S1, S2, S4-S9; ADR 0125, 0132, 0133). It owns the form values, shows
 // them, and saves through `useServicios`. The rules live elsewhere: the schema in
 // `packages/shared` validates and `servicio-form.ts` builds the lists and reads the price.
-import { servicioInputSchema } from '@ecf/shared'
+import {
+  SERVICIO_DESCRIPTION_MAX,
+  SERVICIO_NAME_MAX,
+  servicioInputSchema,
+} from '@ecf/shared'
 import type { Servicio, ServicioData } from '@ecf/shared'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import { ServiciosError } from '../servicios/servicios-request'
@@ -75,12 +79,12 @@ async function onSubmit(event: FormSubmitEvent<ServicioData>) {
     })
     open.value = false
   } catch (error) {
-    if (
-      error instanceof ServiciosError &&
-      error.kind === 'validation' &&
-      error.fieldErrors
-    ) {
-      form.value?.setErrors(formErrorsFrom(error.fieldErrors))
+    const fieldErrors =
+      error instanceof ServiciosError && error.kind === 'validation'
+        ? formErrorsFrom(error.fieldErrors ?? {})
+        : []
+    if (fieldErrors.length > 0) {
+      form.value?.setErrors(fieldErrors)
     } else {
       failure.value =
         error instanceof Error
@@ -104,7 +108,15 @@ const helpUi = { help: 'w-full' }
 </script>
 
 <template>
-  <UModal v-model:open="open" :title="modalTitle(servicio)" :ui="modalUi">
+  <!-- While a save runs the modal cannot be closed: its answer must land in this form, not in
+       one opened afterwards (review R3-001). -->
+  <UModal
+    v-model:open="open"
+    :title="modalTitle(servicio)"
+    :ui="modalUi"
+    :dismissible="!saving"
+    :close="{ disabled: saving }"
+  >
     <template #body>
       <UForm
         id="servicio-form"
@@ -134,12 +146,16 @@ const helpUi = { help: 'w-full' }
           required
           :ui="helpUi"
         >
-          <UInput v-model="state.name" :maxlength="80" class="w-full" />
+          <UInput
+            v-model="state.name"
+            :maxlength="SERVICIO_NAME_MAX"
+            class="w-full"
+          />
           <template #help="{ help }">
             <span class="flex justify-between gap-2">
               <span>{{ help }}</span>
               <span class="tabular-nums" aria-hidden="true">
-                {{ state.name.length }}/80
+                {{ state.name.length }}/{{ SERVICIO_NAME_MAX }}
               </span>
             </span>
           </template>
@@ -229,14 +245,14 @@ const helpUi = { help: 'w-full' }
           <UTextarea
             v-model="state.description"
             :rows="3"
-            :maxlength="1000"
+            :maxlength="SERVICIO_DESCRIPTION_MAX"
             class="w-full"
           />
           <template #help="{ help }">
             <span class="flex justify-between gap-2">
               <span>{{ help }}</span>
               <span class="tabular-nums" aria-hidden="true">
-                {{ state.description.length }}/1000
+                {{ state.description.length }}/{{ SERVICIO_DESCRIPTION_MAX }}
               </span>
             </span>
           </template>
@@ -249,6 +265,7 @@ const helpUi = { help: 'w-full' }
         label="Cancelar"
         color="neutral"
         variant="outline"
+        :disabled="saving"
         @click="close"
       />
       <UButton

@@ -110,10 +110,26 @@ export interface FormError {
   message: string
 }
 
-// Copied from the clientes layer on purpose: a layer does not import another layer's files.
-/** The `{ campo: [mensajes] }` of a 400 answer, as the errors `UForm` shows under each field. */
+// The fields of the form, the names `UForm` can show an error under.
+const FORM_FIELDS: ReadonlySet<string> = new Set<keyof ServicioFormState>([
+  'name',
+  'itemType',
+  'itbisRate',
+  'unitPrice',
+  'unitOfMeasure',
+  'description',
+])
+
+// Adapted from the clientes layer on purpose: a layer does not import another layer's files.
+/**
+ * The `{ campo: [mensajes] }` of a 400 answer, as the errors `UForm` shows under each field.
+ * A key that is not a field of the form is left out: no field could show it, so the modal
+ * tells the user in its alert instead (review R3-002).
+ */
 export function formErrorsFrom(fieldErrors: ValidationErrors): FormError[] {
-  return Object.entries(fieldErrors).flatMap(([name, messages]) =>
-    messages.map((message) => ({ name, message })),
-  )
+  return Object.entries(fieldErrors)
+    .filter(([name]) => FORM_FIELDS.has(name))
+    .flatMap(([name, messages]) =>
+      messages.map((message) => ({ name, message })),
+    )
 }

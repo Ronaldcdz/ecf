@@ -28,6 +28,8 @@ export {
   ITBIS_RATES,
   ITEM_TYPES,
   itbisRateOf,
+  SERVICIO_DESCRIPTION_MAX,
+  SERVICIO_NAME_MAX,
   servicioInputSchema,
   servicioSchema,
   serviciosSchema,

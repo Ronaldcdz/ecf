@@ -16,11 +16,11 @@ test.beforeEach(async ({ context, baseURL }) => {
   await signIn(context, baseURL)
 })
 
-// ---- Unique names: a counter and the time, so no two tests (or two runs) share a name.
+// ---- Unique names: the whole time plus a counter, so no two tests (or two runs) share a name.
 let counter = 0
 function unique() {
   counter++
-  return `${Date.now().toString().slice(-6)}${counter}`
+  return `${Date.now()}-${counter}`
 }
 
 // ---- Pieces of the page.
@@ -52,6 +52,18 @@ const toastClose = (page: Page) =>
   notifications(page).getByRole('button', { name: 'Cerrar' })
 const dataRows = (page: Page) =>
   page.getByRole('row').filter({ has: page.getByRole('cell') })
+
+/**
+ * Checks that the list shows `name` and is sorted A to Z (ADR 0130). The mock keeps the services
+ * of earlier tests and runs, so a new row's exact position is not fixed; its order is (review R3-003).
+ */
+async function expectListedInOrder(page: Page, name: string) {
+  const names = page.getByTestId('servicio-name')
+  await expect(names.filter({ hasText: name })).toHaveCount(1)
+  const shown = await names.allInnerTexts()
+  const sorted = [...shown].sort((a, b) => a.localeCompare(b, 'es'))
+  expect(shown).toEqual(sorted)
+}
 
 async function openNew(page: Page) {
   await page.getByRole('button', { name: 'Nuevo servicio' }).click()
@@ -322,7 +334,7 @@ test.describe('desktop', () => {
     await saveButton(page).click()
     await expect(dialog(page)).toBeHidden()
 
-    await expect(dataRows(page).first()).toContainText(name)
+    await expectListedInOrder(page, name)
     expect(listCalls).toBe(1)
   })
 
@@ -366,6 +378,58 @@ test.describe('desktop', () => {
       dialog(page).getByText('El nombre no puede pasar de 80 caracteres.'),
     ).toBeVisible()
     await expect(dialog(page)).toBeVisible()
+  })
+
+  test('a 400 that names no field of the form still tells the user, in the alert (review R3-002)', async ({
+    page,
+    goto,
+  }) => {
+    await page.route('**/api/servicios', (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({ status: 400, json: { codigo: ['Desconocido.'] } })
+        : route.fallback(),
+    )
+    await goto('/servicios', { waitUntil: 'hydration' })
+    await openNew(page)
+    await fillRequired(page, 'Sin campo conocido')
+
+    await saveButton(page).click()
+
+    await expect(dialog(page).getByRole('alert')).toContainText(
+      'Revisa los datos del formulario.',
+    )
+    await expect(dialog(page)).toBeVisible()
+  })
+
+  test('while a save is running the modal cannot be closed, so its answer never lands in another form (review R3-001)', async ({
+    page,
+    goto,
+  }) => {
+    let release: () => void = () => {}
+    const released = new Promise<void>((resolve) => (release = resolve))
+    await page.route('**/api/servicios', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback()
+      await released
+      return route.fallback()
+    })
+    const name = `Guardado lento ${unique()}`
+    await goto('/servicios', { waitUntil: 'hydration' })
+    await openNew(page)
+    await fillRequired(page, name)
+
+    await saveButton(page).click()
+    await expect(
+      dialog(page).getByRole('button', { name: 'Cancelar' }),
+    ).toBeDisabled()
+    await expect(
+      dialog(page).getByRole('button', { name: 'Cerrar' }),
+    ).toBeDisabled()
+    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toBeVisible()
+
+    release()
+    await expect(dialog(page)).toBeHidden()
+    await expect(toastFor(page, name)).toBeVisible()
   })
 
   test('shows an alert and keeps what the user typed when the server fails (S14)', async ({
@@ -464,10 +528,10 @@ test.describe('desktop', () => {
 
       await expect(dialog(page)).toBeHidden()
       await expect(page.getByText(oldName)).toHaveCount(0)
-      const last = dataRows(page).last()
-      await expect(last).toContainText(newName)
-      await expect(last).toContainText('RD$150.75')
-      await expect(last).toContainText('0 %')
+      await expectListedInOrder(page, newName)
+      const row = dataRows(page).filter({ hasText: newName })
+      await expect(row).toContainText('RD$150.75')
+      await expect(row).toContainText('0 %')
       await expect(toastFor(page, newName)).toBeVisible()
     })
   })
