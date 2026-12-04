@@ -28,7 +28,7 @@ Notion story: "Crear factura 31/32 con líneas, ITBIS y totales" (Fase 2 · Fact
 | ID | Task | Specs | Est. | Depends | Route | Status | Commit |
 |---|---|---|---|---|---|---|---|
 | T1 | Register decisions as ADRs | S5–S14 | 60 min | — | inline | done (ADRs 0137–0148; assess: passive, no review) | 0d92b49 |
-| T2 | Update the Nueva factura design and design the emitted invoice and draft modals | S4, S5, S12, S13, S15, S16 | 90 min | T1 | inline | pending | |
+| T2 | Update the Nueva factura design and design the emitted invoice and draft modals | S4, S5, S12, S13, S15, S16 | 90 min | T1 | inline | done ([canvas](https://claude.ai/artifact/3g7JXRsoMDMz3JG8vZAunZ) v119 approved; ADRs 0149–0150) | |
 | T3 | Money and totals calculation in `packages/shared` + tests | S2, S6, S7, S9 | 120 min | T1 | inline | pending | |
 | T4 | Invoice schema in `packages/shared` + tests | S3, S4, S8–S11 | 120 min | T3 | inline | pending | |
 | T5 | Mock routes `/api/facturas` with e-NCF sequence + tests | S11, S14 | 120 min | T4 | inline | pending | |
@@ -58,3 +58,4 @@ Total: 1,050 min. Route: inline for every task (no Writer trigger: tasks depend 
   12. Ask before restoring. "En este caso siempre hay que dejar que el usuario decida."
 - **L3** (2026-12-04) — Ronald approved the document ("Sí"). Notion tasks T1–T10 created under the story with Semana 2026-11-30 and their dependencies; branch `feat/crear-factura-31-32` created from `main` at `882c4cf`.
 - **L4** (2026-12-04) — T1 done: ADRs 0137–0148, approved by Ronald ("Dale") and committed as `0d92b49`. ADR 0146 adds "emitting deletes the draft" as a consequence; ADR 0139 records that Ronald asked for Claude's recommendation before choosing. `gentle-ai review assess`: passive (`non_executable_only`), no review due. Next: T2 (design).
+- **L5** (2026-12-04, T2) — Canvas "FacturaRD — Layout" version 119. `Factura.dc.html` updated: editable issue date with calendar button and help "Hoy por defecto. Puedes elegir un día anterior.", future-date error "La fecha no puede ser posterior a hoy.", checkbox "Guardar en el catálogo al emitir", counter "N de 100 líneas", sample quantity 1.5, and a `state` prop (normal, fechaFutura, salir, borrador) for the leave and draft modals. New `FacturaEmitida.dc.html` (31 dark, 32 light). Ronald approved without changes ("Aprobado"); the proposals became ADRs 0149 (disabled "Imprimir" with notice) and 0150 (modal copy, primary actions, draft summary). No mobile boards for these screens (`UModal` adapts; the emitted page stacks).
