@@ -50,6 +50,24 @@ export {
 } from './servicios/tabla-iv'
 export type { TablaIVEntry } from './servicios/tabla-iv'
 export {
+  E_CF_TYPES,
+  INCOME_TYPES,
+  INVOICE_LINES_MAX,
+  invoiceInputSchema,
+  PAYMENT_METHODS,
+  PAYMENT_TYPES,
+  todayInSantoDomingo,
+} from './facturas/factura'
+export type {
+  ECfTypeCode,
+  IncomeTypeCode,
+  InvoiceData,
+  InvoiceInput,
+  InvoiceLineData,
+  PaymentMethodCode,
+  PaymentTypeCode,
+} from './facturas/factura'
+export {
   fromCents,
   invoiceTotals,
   lineAmounts,
@@ -66,6 +84,7 @@ export type {
 } from './facturas/totales'
 export {
   errorMessageSchema,
+  validationErrorsByPath,
   validationErrorsFrom,
   validationErrorsSchema,
 } from './errors'

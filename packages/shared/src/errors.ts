@@ -15,6 +15,20 @@ export function validationErrorsFrom(error: z.ZodError): ValidationErrors {
   return errors
 }
 
+/**
+ * Like validationErrorsFrom, but keyed by the whole path, so errors inside lists keep their place:
+ * `{ 'lines.0.quantity': [...] }`. Same `{ campo: [mensajes] }` shape; used by forms with nested fields.
+ */
+export function validationErrorsByPath(error: z.ZodError): ValidationErrors {
+  const errors: ValidationErrors = {}
+  for (const issue of error.issues) {
+    const field = issue.path.map(String).join('.')
+    const messages = (errors[field] ??= [])
+    if (!messages.includes(issue.message)) messages.push(issue.message)
+  }
+  return errors
+}
+
 export const errorMessageSchema = z.object({ message: z.string().min(1) })
 
 export type ErrorMessage = z.infer<typeof errorMessageSchema>

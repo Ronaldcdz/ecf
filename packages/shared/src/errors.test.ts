@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { loginSchema } from './auth/login'
+import { z } from 'zod'
 import {
   errorMessageSchema,
+  validationErrorsByPath,
   validationErrorsFrom,
   validationErrorsSchema,
 } from './errors'
@@ -69,5 +71,38 @@ describe('errorMessageSchema', () => {
 
   it('rejects an answer without message', () => {
     expect(errorMessageSchema.safeParse({}).success).toBe(false)
+  })
+})
+
+describe('validationErrorsByPath', () => {
+  const schema = z.object({
+    title: z.string().min(1, 'Escribe el título'),
+    items: z
+      .array(
+        z.object({ qty: z.number().gt(0, 'Mayor que 0').gt(1, 'Mayor que 0') }),
+      )
+      .min(1, 'Agrega uno'),
+  })
+
+  it('keys each message by its whole path, so errors inside a list keep their row', () => {
+    const result = schema.safeParse({
+      title: '',
+      items: [{ qty: 5 }, { qty: 0 }],
+    })
+    if (result.success) throw new Error('the parse should have failed')
+
+    expect(validationErrorsByPath(result.error)).toEqual({
+      title: ['Escribe el título'],
+      'items.1.qty': ['Mayor que 0'],
+    })
+  })
+
+  it('keeps a list-level error under the name of the list', () => {
+    const result = schema.safeParse({ title: 'Hola', items: [] })
+    if (result.success) throw new Error('the parse should have failed')
+
+    expect(validationErrorsByPath(result.error)).toEqual({
+      items: ['Agrega uno'],
+    })
   })
 })

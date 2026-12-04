@@ -19,7 +19,7 @@ export interface InvoiceLineInput {
   unitPrice: number
   quantity: number
   itbisRate: ItbisRateCode
-  discount?: LineDiscount
+  discount?: LineDiscount | null
 }
 
 export interface LineAmounts {
