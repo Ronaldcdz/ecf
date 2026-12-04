@@ -24,6 +24,32 @@ export {
 } from './clientes/tabla-iii'
 export type { TablaIIIEntry } from './clientes/tabla-iii'
 export {
+  DGII_ITEM_TYPE_CODE,
+  ITBIS_RATES,
+  ITEM_TYPES,
+  itbisRateOf,
+  SERVICIO_DESCRIPTION_MAX,
+  SERVICIO_NAME_MAX,
+  servicioInputSchema,
+  servicioSchema,
+  serviciosSchema,
+  sortServicios,
+} from './servicios/servicio'
+export type {
+  ItbisRate,
+  ItbisRateCode,
+  ItemType,
+  Servicio,
+  ServicioData,
+  ServicioInput,
+} from './servicios/servicio'
+export {
+  isUnitOfMeasureCode,
+  UNITS_OF_MEASURE,
+  unitOfMeasureOf,
+} from './servicios/tabla-iv'
+export type { TablaIVEntry } from './servicios/tabla-iv'
+export {
   errorMessageSchema,
   validationErrorsFrom,
   validationErrorsSchema,
