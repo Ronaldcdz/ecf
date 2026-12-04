@@ -1,0 +1,99 @@
+// The typed client of the /api/facturas routes (S5, S14). Same pattern as the servicios client:
+// a `fetcher` is passed in so tests use a fake, and every answer is checked with the schemas
+// of `packages/shared`. A component never calls `$fetch` itself (CLAUDE.md).
+import {
+  errorMessageSchema,
+  invoiceSchema,
+  validationErrorsSchema,
+} from '@ecf/shared'
+import type { Invoice, InvoiceInput, ValidationErrors } from '@ecf/shared'
+
+export type FacturasErrorKind = 'validation' | 'not-found' | 'unknown'
+
+export class FacturasError extends Error {
+  constructor(
+    readonly kind: FacturasErrorKind,
+    message: string,
+    readonly fieldErrors?: ValidationErrors,
+  ) {
+    super(message)
+    this.name = 'FacturasError'
+  }
+}
+
+// Exported so the emitted page shows the same text when a load fails for an unexpected reason.
+export const LOAD_FAILED_MESSAGE =
+  'No pudimos cargar la factura. Inténtalo de nuevo.'
+const EMIT_FAILED = 'No pudimos emitir la factura. Inténtalo de nuevo.'
+
+// Only the part of `$fetch` this client needs, so tests can pass a fake.
+export type Fetcher = (
+  url: string,
+  options: { method: 'GET' | 'POST'; body?: InvoiceInput },
+) => Promise<unknown>
+
+const nuxtFetcher: Fetcher = (url, options) => $fetch(url, options)
+
+// Copied from the servicios client on purpose: a layer does not import another layer's files.
+function answerOf(
+  error: unknown,
+): { status: number; data: unknown } | undefined {
+  if (typeof error !== 'object' || error === null) return undefined
+  const { status, statusCode, data } = error as Record<string, unknown>
+  const code = typeof status === 'number' ? status : statusCode
+  return typeof code === 'number' ? { status: code, data } : undefined
+}
+
+/** "Emitir": 201 gives the emitted invoice; 400 the messages of each field (`lines.0.quantity` for a line). */
+export async function emitFactura(
+  input: InvoiceInput,
+  fetcher: Fetcher = nuxtFetcher,
+): Promise<Invoice> {
+  let answer: unknown
+  try {
+    answer = await fetcher('/api/facturas', { method: 'POST', body: input })
+  } catch (error) {
+    const failed = answerOf(error)
+    if (failed?.status === 400) {
+      const fieldErrors = validationErrorsSchema.safeParse(failed.data)
+      if (fieldErrors.success) {
+        throw new FacturasError(
+          'validation',
+          'Revisa los datos de la factura.',
+          fieldErrors.data,
+        )
+      }
+    }
+    throw new FacturasError('unknown', EMIT_FAILED)
+  }
+
+  const invoice = invoiceSchema.safeParse(answer)
+  if (!invoice.success) throw new FacturasError('unknown', EMIT_FAILED)
+  return invoice.data
+}
+
+/** One emitted invoice; 404 gives the message of the route. */
+export async function getFactura(
+  id: string,
+  fetcher: Fetcher = nuxtFetcher,
+): Promise<Invoice> {
+  let answer: unknown
+  try {
+    // Encoded so an id with '/' or '?' cannot point the request at another route.
+    answer = await fetcher(`/api/facturas/${encodeURIComponent(id)}`, {
+      method: 'GET',
+    })
+  } catch (error) {
+    const failed = answerOf(error)
+    if (failed?.status === 404) {
+      const message = errorMessageSchema.safeParse(failed.data)
+      if (message.success)
+        throw new FacturasError('not-found', message.data.message)
+    }
+    throw new FacturasError('unknown', LOAD_FAILED_MESSAGE)
+  }
+
+  const invoice = invoiceSchema.safeParse(answer)
+  if (!invoice.success) throw new FacturasError('unknown', LOAD_FAILED_MESSAGE)
+  return invoice.data
+}
