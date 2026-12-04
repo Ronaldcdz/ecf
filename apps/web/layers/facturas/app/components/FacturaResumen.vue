@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The totals panel (S2, S7; ADR 0051): taxed amount and ITBIS of each rate, the exempt amount and the total,
-// computed with the shared functions (ADR 0138). "Emitir factura" comes in T9.
+// computed with the shared functions (ADR 0138). The page puts "Emitir factura" in the slot.
 import { fromCents } from '@ecf/shared'
 import type { InvoiceTotals } from '@ecf/shared'
 import { moneyText, summaryRows } from '../facturas/invoice-lines'

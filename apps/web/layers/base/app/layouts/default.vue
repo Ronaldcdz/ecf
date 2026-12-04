@@ -31,7 +31,11 @@ async function signOut() {
 // Each page sets `definePageMeta({ title })`; the header shows it. A page inside a section also sets
 // `parent: { label, to }`, and the header shows the path "Facturas › Nueva factura" (approved design, T2).
 const route = useRoute()
-const title = computed(() => (typeof route.meta.title === 'string' ? route.meta.title : ''))
+// A page whose title is only known at run time (the e-NCF) sets it with `usePageTitle`.
+const pageTitle = usePageTitleState()
+const title = computed(
+  () => pageTitle.value ?? (typeof route.meta.title === 'string' ? route.meta.title : ''),
+)
 const parent = computed(() => {
   const value: unknown = route.meta.parent
   if (typeof value !== 'object' || value === null) return null

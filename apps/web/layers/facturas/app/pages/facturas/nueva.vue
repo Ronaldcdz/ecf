@@ -2,14 +2,17 @@
 // "Nueva factura" (S1–S4, S8; ADR 0154). Container component: it owns the header and the lines, loads the
 // clients and the catalog through `useClientes` and `useServicios` (ADR 0153), validates with
 // `invoiceInputSchema` and computes the totals with the shared functions (ADR 0138). The sections are
-// presentational. "Emitir" comes in T9.
+// presentational.
 import {
   INVOICE_LINES_MAX,
   invoiceInputSchema,
   invoiceTotals,
   todayInSantoDomingo,
 } from '@ecf/shared'
-import type { ECfTypeCode } from '@ecf/shared'
+import type { ECfTypeCode, InvoiceData } from '@ecf/shared'
+import type { FormErrorEvent, FormSubmitEvent } from '@nuxt/ui'
+import { FacturasError } from '../../facturas/facturas-request'
+import { formErrorsFrom } from '../../facturas/invoice-emitted'
 import { emptyInvoiceForm, withType } from '../../facturas/invoice-form'
 import type { InvoiceFormState } from '../../facturas/invoice-form'
 import {
@@ -42,6 +45,7 @@ const totals = computed(() =>
 )
 
 const { clientes, status: clientesStatus, load: loadClientes } = useClientes()
+const { emit: emitInvoice } = useFacturas()
 const {
   servicios,
   status: serviciosStatus,
@@ -73,6 +77,48 @@ function patchLine(key: string, fields: Partial<LineForm>) {
   )
 }
 
+// "Emitir factura" (S3, S5): the button lives in the side panel, outside the <form>, so it asks the form to
+// submit. UForm validates everything first; only a valid invoice is sent.
+const form = useTemplateRef('form')
+const emitting = ref(false)
+const emitError = ref<string | null>(null)
+const missingClient = ref(false)
+watch(
+  () => header.clienteId,
+  () => {
+    missingClient.value = false
+  },
+)
+
+async function onSubmit(event: FormSubmitEvent<InvoiceData>) {
+  emitting.value = true
+  emitError.value = null
+  try {
+    const invoice = await emitInvoice(event.data)
+    await navigateTo(`/facturas/${invoice.id}`)
+  } catch (error) {
+    // A 400 puts each message under its field, as if the form had found it (`lines.0.quantity`, `clienteId`).
+    const known = error instanceof FacturasError
+    emitError.value = known
+      ? error.message
+      : 'No pudimos emitir la factura. Inténtalo de nuevo.'
+    if (known && error.fieldErrors) {
+      const errors = formErrorsFrom(error.fieldErrors)
+      form.value?.setErrors(errors)
+      missingClient.value = errors.some((e) => e.name === 'clienteId')
+    }
+  } finally {
+    emitting.value = false
+  }
+}
+
+// The form found errors: say so in the panel when the client is missing, and take the focus to the first one.
+function onError(event: FormErrorEvent) {
+  missingClient.value = event.errors.some((e) => e.name === 'clienteId')
+  const first = event.errors[0]?.id
+  if (first) document.getElementById(first)?.focus()
+}
+
 // Turning "Aplicar descuentos" off erases every discount (ADR 0155).
 function setDiscounts(on: boolean) {
   discountsOn.value = on
@@ -83,11 +129,14 @@ function setDiscounts(on: boolean) {
 <template>
   <div class="flex flex-col gap-6 p-4 md:p-6 lg:flex-row lg:items-start">
     <UForm
+      ref="form"
       :schema="invoiceInputSchema"
       :state="payload"
       :validate-on="['change', 'blur']"
       aria-label="Nueva factura"
       class="flex min-w-0 flex-1 flex-col gap-4"
+      @submit="onSubmit"
+      @error="onError"
     >
       <FacturaTipoSection
         v-model:issue-date="header.issueDate"
@@ -121,6 +170,24 @@ function setDiscounts(on: boolean) {
       />
     </UForm>
 
-    <FacturaResumen :totals="totals" class="w-full lg:w-80 lg:shrink-0" />
+    <FacturaResumen :totals="totals" class="w-full lg:w-80 lg:shrink-0">
+      <p v-if="missingClient" class="text-sm font-medium text-error">
+        Falta el cliente para emitir.
+      </p>
+      <UAlert
+        v-else-if="emitError"
+        color="error"
+        variant="subtle"
+        icon="i-lucide-circle-alert"
+        :title="emitError"
+      />
+      <UButton
+        size="lg"
+        block
+        label="Emitir factura"
+        :loading="emitting"
+        @click="form?.submit()"
+      />
+    </FacturaResumen>
   </div>
 </template>
