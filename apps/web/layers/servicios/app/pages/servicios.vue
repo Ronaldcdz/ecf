@@ -36,7 +36,7 @@ onMounted(() => {
   if (status.value === 'idle') void load()
 })
 
-// The create/edit modal comes in T8 (S9, ADR 0125); the page already keeps what it will open.
+// The create/edit modal (S9, ADR 0125): the page keeps whether it is open and what it edits.
 const modalOpen = ref(false)
 const editing = ref<Servicio>()
 
@@ -124,5 +124,7 @@ function clearSearch() {
         @edit="openEdit"
       />
     </template>
+
+    <ServicioFormModal v-model:open="modalOpen" :servicio="editing" />
   </div>
 </template>
