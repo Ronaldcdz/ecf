@@ -1,5 +1,10 @@
 import { z } from 'zod'
-import { servicioInputSchema } from '../servicios/servicio'
+import { DOCUMENT_TYPES } from '../clientes/cliente'
+import {
+  ITBIS_RATES,
+  ITEM_TYPES,
+  servicioInputSchema,
+} from '../servicios/servicio'
 import { invoiceTotals, toCents, toHundredths } from './totales'
 
 // The e-CF types of this story (ADR 0047): 31 = Factura de Crédito Fiscal, 32 = Factura de Consumo.
@@ -251,3 +256,84 @@ export const invoiceInputSchema = z
 export type InvoiceInput = z.input<typeof invoiceInputSchema>
 export type InvoiceData = z.output<typeof invoiceInputSchema>
 export type InvoiceLineData = InvoiceData['lines'][number]
+
+/**
+ * The e-NCF: "E", the e-CF type and a sequence of 10 digits, 13 positions in all
+ * (informe-tecnico-e-cf-v1.0.pdf §7; ADR 0055).
+ */
+export function formatEncf(type: ECfTypeCode, sequence: number): string {
+  return `E${type}${String(sequence).padStart(10, '0')}`
+}
+
+const pesos = z.number().min(0)
+const byTaxedRate = z.object({ 1: pesos, 2: pesos, 3: pesos })
+
+/** A line of an emitted invoice: the data as typed plus its amounts in pesos (Formato pp. 40, 44). */
+const emittedLineSchema = z.object({
+  serviceId: z.uuid().nullable(),
+  name: z.string().min(1),
+  itemType: z.enum(ITEM_TYPES),
+  unitPrice: pesos,
+  quantity: z.number().gt(0),
+  itbisRate: z.literal(ITBIS_RATES.map((rate) => rate.code)),
+  discount: discountSchema.nullable(),
+  /** <DescuentoMonto>. */
+  discountAmount: pesos,
+  /** <MontoItem>. */
+  amount: pesos,
+})
+
+/**
+ * An emitted invoice, as `POST /api/facturas` and `GET /api/facturas/:id` answer it. Amounts are pesos:
+ * the API computes them in cents (ADR 0139) and converts them when it answers. The buyer is a copy taken
+ * when the invoice was emitted, so editing the client later does not change the e-CF (same idea as ADR 0048).
+ */
+export const invoiceSchema = z
+  .object({
+    id: z.uuid(),
+    encf: z.string().regex(/^E3[12]\d{10}$/),
+    type: z.literal([31, 32]),
+    issueDate: z.iso.date(),
+    incomeType: z.literal([1, 2, 3, 4, 5, 6]),
+    buyer: z
+      .object({
+        id: z.uuid(),
+        documentType: z.enum(DOCUMENT_TYPES),
+        documentNumber: z.string(),
+        businessName: z.string(),
+      })
+      .nullable(),
+    paymentType: z.literal([1, 2, 3]),
+    paymentMethod: z.literal([1, 2, 3, 4, 5, 6, 7, 8]).nullable(),
+    paymentDueDate: z.iso.date().nullable(),
+    /** <FechaVencimientoSecuencia>: required on 31, not allowed on 32 (Formato p. 5; ADR 0055). */
+    sequenceExpiresOn: z.iso.date().nullable(),
+    lines: z.array(emittedLineSchema).min(1).max(INVOICE_LINES_MAX),
+    totals: z.object({
+      taxedByRate: byTaxedRate,
+      exempt: pesos,
+      taxedTotal: pesos,
+      itbisByRate: byTaxedRate,
+      itbisTotal: pesos,
+      total: pesos,
+    }),
+  })
+  .superRefine((invoice, ctx) => {
+    if (!invoice.encf.startsWith(`E${invoice.type}`)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['encf'],
+        message: 'The e-NCF does not match the e-CF type.',
+      })
+    }
+    if ((invoice.type === 31) !== (invoice.sequenceExpiresOn !== null)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['sequenceExpiresOn'],
+        message: 'The sequence expiry is required on 31 and not allowed on 32.',
+      })
+    }
+  })
+
+export type Invoice = z.output<typeof invoiceSchema>
+export type InvoiceLine = Invoice['lines'][number]

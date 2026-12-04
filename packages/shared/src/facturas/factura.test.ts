@@ -3,7 +3,9 @@ import { validationErrorsByPath } from '../errors'
 import {
   E_CF_TYPES,
   INCOME_TYPES,
+  formatEncf,
   invoiceInputSchema,
+  invoiceSchema,
   PAYMENT_METHODS,
   PAYMENT_TYPES,
   todayInSantoDomingo,
@@ -388,5 +390,95 @@ describe('invoiceInputSchema: saving a typed line in the catalog (ADR 0144)', ()
     delete withoutFlag.saveToCatalog
     const data = invoiceInputSchema.parse(invoice({ lines: [withoutFlag] }))
     expect(data.lines[0]?.saveToCatalog).toBe(false)
+  })
+})
+
+// An emitted e-CF 31 as the API answers it; each test changes only what it checks.
+function emitted(overrides: Record<string, unknown> = {}) {
+  return {
+    id: '5b7e9c1d-2a3f-4e6b-8c0d-9e1f2a3b4c5d',
+    encf: 'E310000000001',
+    type: 31,
+    issueDate: '2026-12-04',
+    incomeType: 1,
+    buyer: {
+      id: CLIENTE_ID,
+      documentType: 'rnc',
+      documentNumber: '131000001',
+      businessName: 'Distribuidora Ejemplo SRL',
+    },
+    paymentType: 1,
+    paymentMethod: null,
+    paymentDueDate: null,
+    sequenceExpiresOn: '2027-12-31',
+    lines: [
+      {
+        serviceId: null,
+        name: 'Soporte técnico por hora',
+        itemType: 'servicio',
+        unitPrice: 4000,
+        quantity: 1.5,
+        itbisRate: 1,
+        discount: null,
+        discountAmount: 0,
+        amount: 6000,
+      },
+    ],
+    totals: {
+      taxedByRate: { 1: 6000, 2: 0, 3: 0 },
+      exempt: 0,
+      taxedTotal: 6000,
+      itbisByRate: { 1: 1080, 2: 0, 3: 0 },
+      itbisTotal: 1080,
+      total: 7080,
+    },
+    ...overrides,
+  }
+}
+
+describe('formatEncf: the e-NCF number (ADR 0055)', () => {
+  it('writes E, the type and the sequence in 10 digits', () => {
+    expect(formatEncf(31, 1)).toBe('E310000000001')
+    expect(formatEncf(32, 1234567890)).toBe('E321234567890')
+  })
+})
+
+describe('invoiceSchema: an emitted invoice as the API answers it', () => {
+  it('accepts an emitted e-CF 31', () => {
+    expect(invoiceSchema.safeParse(emitted()).success).toBe(true)
+  })
+
+  it('accepts an emitted e-CF 32 with no buyer and no sequence expiry', () => {
+    const input = emitted({
+      type: 32,
+      encf: 'E320000000001',
+      buyer: null,
+      sequenceExpiresOn: null,
+    })
+    expect(invoiceSchema.safeParse(input).success).toBe(true)
+  })
+
+  it('rejects an e-NCF that does not match the type', () => {
+    expect(
+      invoiceSchema.safeParse(emitted({ encf: 'E320000000001' })).success,
+    ).toBe(false)
+  })
+
+  it('rejects an e-NCF without 10 digits', () => {
+    expect(
+      invoiceSchema.safeParse(emitted({ encf: 'E31000001' })).success,
+    ).toBe(false)
+  })
+
+  it('requires the sequence expiry on 31 and rejects it on 32 (FechaVencimientoSecuencia, Formato p. 5)', () => {
+    expect(
+      invoiceSchema.safeParse(emitted({ sequenceExpiresOn: null })).success,
+    ).toBe(false)
+    const on32 = emitted({
+      type: 32,
+      encf: 'E320000000001',
+      sequenceExpiresOn: '2027-12-31',
+    })
+    expect(invoiceSchema.safeParse(on32).success).toBe(false)
   })
 })

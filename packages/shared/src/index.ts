@@ -51,9 +51,11 @@ export {
 export type { TablaIVEntry } from './servicios/tabla-iv'
 export {
   E_CF_TYPES,
+  formatEncf,
   INCOME_TYPES,
   INVOICE_LINES_MAX,
   invoiceInputSchema,
+  invoiceSchema,
   PAYMENT_METHODS,
   PAYMENT_TYPES,
   todayInSantoDomingo,
@@ -61,8 +63,10 @@ export {
 export type {
   ECfTypeCode,
   IncomeTypeCode,
+  Invoice,
   InvoiceData,
   InvoiceInput,
+  InvoiceLine,
   InvoiceLineData,
   PaymentMethodCode,
   PaymentTypeCode,
