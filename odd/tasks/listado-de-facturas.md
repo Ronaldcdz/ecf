@@ -25,7 +25,7 @@ Notion story: "Listado de facturas con filtros y paginación" (Fase 2 · Factura
 
 | ID | Task | Specs | Est. | Depends | Route | Status | Commit |
 |---|---|---|---|---|---|---|---|
-| T1 | Register decisions as ADRs | S4–S14 | 60 min | — | inline | in progress (ADRs 0158–0173 written, awaiting review) | |
+| T1 | Register decisions as ADRs | S4–S14 | 60 min | — | inline | done (ADRs 0158–0173; native review approved, low risk) | 0825678 |
 | T2 | Design the invoice list (filters, table, cards, states) in Claude Design | S3, S7–S13 | 60 min | T1 | inline | pending | |
 | T3 | Estado field, list query and list response schemas in `packages/shared` + tests | S4–S6, S9 | 90 min | T1 | inline | pending | |
 | T4 | Mock `GET /api/facturas`: filters, sort, pages, 25 seed invoices, "en proceso" on emit + tests | S4–S7, S9, S14 | 120 min | T3 | inline | pending | |
@@ -37,3 +37,4 @@ Notion story: "Listado de facturas con filtros y paginación" (Fase 2 · Factura
 
 - **L1** (2026-12-08) — User request: `/hoy` with no tasks for the week. Full E2E passed (471) and PR #7 was opened, then merged at the user's request ("Hazle merge"). Next story chosen: "Listado de facturas". Decisions 1–16 were taken one at a time in the conversation: 1 "En el servidor"; 2 "Páginas numeradas"; 3 "10 fijas"; 4 "Añadir el estado aquí"; 5 "Atajos + rango"; 6 "Todas"; 7 "Elegir un cliente"; 8 "Varios"; 9 "Sí, en la URL"; 10 "Al instante"; 11 "Ninguna" (no columns beyond e-NCF, fecha, cliente, total, estado); 12 "1" (whole row); 13 "1" (cliente and total on top); 14 "1" (two empty states); 15 "1" (always "en proceso"); 16 "1" (25 invoices). The user asked "Hay una opción de editar que estará en esa tabla?"; answered no, citing `docs/dgii/informe-tecnico-e-cf-v1.0.pdf` p. 17. Document and tasks approved: "Sí". Notion tasks T1–T7 created under the story with their blockers.
 - **L2** (2026-12-08, T1) — The user gave a reason for every decision, in Spanish. Decision 7's reason ("Sencillo, ya después le podremos añadir que se pueda escribir en el dropdown") did not match the option (a select that already searches); asked, and the user chose "1": a searchable select now. 16 ADRs written (0158–0173), one per decision, each spec links its ADR; ADR 0164 records the clarification.
+- **L3** (2026-12-08, T1) — User approved the commit: "Sí". Native review of e2bb392..0825678: risk low (non_executable_only); the provider refused a lens selection for a low-risk candidate, so it ran without lenses, approved and acknowledged. The next review base is 0825678.
