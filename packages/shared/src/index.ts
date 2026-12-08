@@ -1,5 +1,10 @@
-export { loginResponseSchema, loginSchema } from './auth/login'
-export type { LoginData, LoginInput, LoginResponse } from './auth/login'
+export { loginResponseSchema, loginSchema, sessionSchema } from './auth/login'
+export type {
+  LoginData,
+  LoginInput,
+  LoginResponse,
+  Session,
+} from './auth/login'
 export {
   clienteInputSchema,
   clienteSchema,
@@ -50,7 +55,48 @@ export {
 } from './servicios/tabla-iv'
 export type { TablaIVEntry } from './servicios/tabla-iv'
 export {
+  E_CF_TYPES,
+  formatEncf,
+  INCOME_TYPES,
+  INVOICE_LINE_GROSS_MAX_CENTS,
+  INVOICE_LINES_MAX,
+  invoiceInputSchema,
+  invoiceSchema,
+  PAYMENT_METHODS,
+  PAYMENT_TYPES,
+  todayInSantoDomingo,
+} from './facturas/factura'
+export type {
+  ECfTypeCode,
+  IncomeTypeCode,
+  Invoice,
+  InvoiceData,
+  InvoiceInput,
+  InvoiceLine,
+  InvoiceLineData,
+  PaymentMethodCode,
+  PaymentTypeCode,
+} from './facturas/factura'
+export { invoiceDraftSchema } from './facturas/borrador'
+export type { InvoiceDraftData } from './facturas/borrador'
+export {
+  fromCents,
+  invoiceTotals,
+  lineAmounts,
+  roundHalfUpDiv,
+  toCents,
+  toHundredths,
+} from './facturas/totales'
+export type {
+  InvoiceLineInput,
+  InvoiceTotals,
+  LineAmounts,
+  LineDiscount,
+  TaxedRateCode,
+} from './facturas/totales'
+export {
   errorMessageSchema,
+  validationErrorsByPath,
   validationErrorsFrom,
   validationErrorsSchema,
 } from './errors'

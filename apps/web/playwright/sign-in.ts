@@ -1,6 +1,9 @@
 import type { BrowserContext } from '@playwright/test'
 import { SESSION_COOKIE } from '../layers/auth/app/auth/session-cookie'
-import { DEMO_SESSION } from '../layers/auth/shared/utils/demo-account'
+import {
+  DEMO_ACCOUNT,
+  DEMO_SESSION,
+} from '../layers/auth/shared/utils/demo-account'
 
 // Signs in by setting the session cookie, without going through the login page.
 export async function signIn(
@@ -14,7 +17,10 @@ export async function signIn(
   await context.addCookies([
     {
       name: SESSION_COOKIE,
-      value: encodeURIComponent(JSON.stringify(DEMO_SESSION)),
+      // The session the app keeps: the login answer plus the email (ADR 0157).
+      value: encodeURIComponent(
+        JSON.stringify({ ...DEMO_SESSION, email: DEMO_ACCOUNT.email }),
+      ),
       url: baseURL,
     },
   ])

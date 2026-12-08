@@ -41,7 +41,7 @@ Objetivo de aprendizaje: Ronald quiere entender todo el sistema sin escribir el 
 - Cada layer contiene sus propios `components/`, `composables/`, `pages/`.
 - Flujo de datos: Componente → composable (`useClientes`) → cliente API tipado → server routes de Nuxt (mock). Nunca llamar `$fetch` ni `useFetch` directamente desde un componente.
 - Los mocks viven en `apps/web/server/api/` y responden con los tipos de `packages/shared`, igual que lo hará la API real.
-- Una layer no importa archivos internos de otra; solo usa lo que expone `base`.
+- Una layer no importa archivos internos de otra; solo usa lo que expone `base` y los composables públicos (`use*`) de otras layers (ADR 0153).
 
 ## Convenciones
 - Código, nombres y commits en inglés. Textos de la interfaz en español.
