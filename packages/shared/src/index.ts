@@ -77,6 +77,20 @@ export type {
   PaymentMethodCode,
   PaymentTypeCode,
 } from './facturas/factura'
+export { INVOICE_STATUS_CODES, INVOICE_STATUSES } from './facturas/estado'
+export type { InvoiceStatus } from './facturas/estado'
+export {
+  INVOICES_PAGE_SIZE,
+  invoiceListItemSchema,
+  invoiceListQuerySchema,
+  invoiceListSchema,
+} from './facturas/listado'
+export type {
+  InvoiceList,
+  InvoiceListItem,
+  InvoiceListQuery,
+  InvoiceListQueryInput,
+} from './facturas/listado'
 export { invoiceDraftSchema } from './facturas/borrador'
 export type { InvoiceDraftData } from './facturas/borrador'
 export {

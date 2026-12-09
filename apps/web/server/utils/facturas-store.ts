@@ -142,6 +142,8 @@ export function createFacturasStore(deps: FacturasStoreDeps): FacturasStore {
         paymentMethod: data.paymentMethod,
         paymentDueDate: data.paymentDueDate,
         sequenceExpiresOn: data.type === 31 ? sequenceExpiresOn : null,
+        // A new e-CF waits for the DGII's answer (ADR 0172).
+        status: 'en-proceso',
         lines: linesWithAmounts(lines),
         totals: totalsOf(lines),
       }
