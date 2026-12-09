@@ -3,9 +3,12 @@
  * Every test builds its own stores, so none of them sees another one's changes.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { invoiceSchema } from '@ecf/shared'
+import { invoiceListSchema, invoiceSchema } from '@ecf/shared'
+import type { InvoiceStatus } from '@ecf/shared'
 import { createClientesStore } from './clientes-store'
 import { SEED_CLIENTES } from './clientes-seed'
+import { facturasSeed } from './facturas-seed'
+import type { FacturaSeed } from './facturas-seed'
 import { createFacturasStore } from './facturas-store'
 import { createServiciosStore } from './servicios-store'
 import { SEED_SERVICIOS } from './servicios-seed'
@@ -13,13 +16,14 @@ import { SEED_SERVICIOS } from './servicios-seed'
 const CLIENTE = SEED_CLIENTES[0]!
 const missingId = '00000000-0000-4000-8000-000000000000'
 
-function freshStores() {
+function freshStores(seed: readonly FacturaSeed[] = []) {
   const clientes = createClientesStore(SEED_CLIENTES)
   const servicios = createServiciosStore(SEED_SERVICIOS)
   const facturas = createFacturasStore({
     clientes,
     servicios,
     sequenceAuthorizedOn: '2026-11-20',
+    seed,
   })
   return { clientes, servicios, facturas }
 }
@@ -237,5 +241,177 @@ describe('GET /api/facturas/:id', () => {
     expect(again.status === 200 && again.body.lines[0]?.name).toBe(
       'Soporte técnico por hora',
     )
+  })
+})
+
+describe('a new invoice is "en proceso" (ADR 0172)', () => {
+  it('waits for the DGII answer, so it is emitted with estado "en-proceso"', () => {
+    const result = freshStores().facturas.create(invoice())
+    expect(result.status === 201 && result.body.status).toBe('en-proceso')
+  })
+})
+
+// A seed entry for the list tests; each test changes only what it checks.
+function seeded(
+  issueDate: string,
+  overrides: Record<string, unknown> = {},
+  status: InvoiceStatus = 'aceptado',
+): FacturaSeed {
+  return {
+    input: invoice({ issueDate, ...overrides }) as FacturaSeed['input'],
+    status,
+  }
+}
+
+const OTHER_CLIENTE = SEED_CLIENTES[1]!
+
+describe('the seed (S14; ADR 0173)', () => {
+  it('starts the store with the 25 sample invoices, each one valid', () => {
+    const { facturas } = freshStores(facturasSeed('2026-12-04'))
+    const list = facturas.list({}).body
+    expect(list.totalUnfiltered).toBe(25)
+    expect(invoiceListSchema.safeParse(list).success).toBe(true)
+  })
+
+  it('keeps the estado of each sample invoice', () => {
+    const { facturas } = freshStores([seeded('2026-12-01', {}, 'rechazado')])
+    expect(facturas.list({}).body.items[0]?.status).toBe('rechazado')
+  })
+
+  it('numbers the sample invoices oldest first, and a new invoice continues after them', () => {
+    const { facturas } = freshStores([
+      seeded('2026-12-03'),
+      seeded('2026-11-15'),
+    ])
+    const encfs = facturas.list({}).body.items.map((item) => item.encf)
+    expect(encfs).toEqual(['E310000000002', 'E310000000001'])
+    const created = facturas.create(invoice())
+    expect(created.status === 201 && created.body.encf).toBe('E310000000003')
+  })
+})
+
+describe('GET /api/facturas: the list (S4, S5; ADRs 0158, 0160, 0163)', () => {
+  it('without filters: every invoice, newest first, 10 per page', () => {
+    const seed = Array.from({ length: 12 }, (_, i) =>
+      seeded(`2026-11-${String(i + 1).padStart(2, '0')}`),
+    )
+    const { facturas } = freshStores(seed)
+    const first = facturas.list({}).body
+    expect(first.items).toHaveLength(10)
+    expect(first.items[0]?.issueDate).toBe('2026-11-12')
+    expect(first.total).toBe(12)
+    expect(first.totalUnfiltered).toBe(12)
+
+    const second = facturas.list({ page: '2' }).body
+    expect(second.items.map((item) => item.issueDate)).toEqual([
+      '2026-11-02',
+      '2026-11-01',
+    ])
+  })
+
+  it('on the same day, the invoice emitted last comes first', () => {
+    const { facturas } = freshStores([seeded('2026-12-01')])
+    const created = facturas.create(invoice({ issueDate: '2026-12-01' }))
+    if (created.status !== 201) throw new Error('expected 201')
+    expect(facturas.list({}).body.items[0]?.id).toBe(created.body.id)
+  })
+
+  it('a page after the last one is empty but keeps the totals', () => {
+    const { facturas } = freshStores([seeded('2026-12-01')])
+    expect(facturas.list({ page: '5' }).body).toEqual({
+      items: [],
+      total: 1,
+      totalUnfiltered: 1,
+    })
+  })
+
+  it('each item is the summary the table shows (ADR 0179)', () => {
+    const { facturas } = freshStores([
+      seeded('2026-12-02', { type: 32, clienteId: null }, 'en-proceso'),
+    ])
+    const [item] = facturas.list({}).body.items
+    expect(item).toEqual({
+      id: expect.any(String),
+      encf: 'E320000000001',
+      type: 32,
+      issueDate: '2026-12-02',
+      buyerName: null,
+      total: 7080,
+      status: 'en-proceso',
+    })
+  })
+
+  it('an invoice with a client shows the razón social copied when it was emitted', () => {
+    const { facturas } = freshStores([seeded('2026-12-02')])
+    expect(facturas.list({}).body.items[0]?.buyerName).toBe(
+      SEED_CLIENTES[0]!.businessName,
+    )
+  })
+})
+
+describe('GET /api/facturas: filters (S1, S7–S9; ADRs 0162, 0164, 0165)', () => {
+  const seed = [
+    seeded('2026-11-10', {}, 'aceptado'),
+    seeded('2026-11-20', { type: 32, clienteId: null }, 'rechazado'),
+    seeded('2026-11-30', { clienteId: OTHER_CLIENTE.id }, 'en-proceso'),
+    seeded('2026-12-03', { type: 32 }, 'aceptado-condicional'),
+  ]
+  const datesOf = (query: Record<string, string | string[]>) =>
+    freshStores(seed)
+      .facturas.list(query)
+      .body.items.map((item) => item.issueDate)
+
+  it('from and to are inclusive', () => {
+    expect(datesOf({ from: '2026-11-20', to: '2026-11-30' })).toEqual([
+      '2026-11-30',
+      '2026-11-20',
+    ])
+  })
+
+  it('only from, or only to, leaves the other side open', () => {
+    expect(datesOf({ from: '2026-11-30' })).toEqual([
+      '2026-12-03',
+      '2026-11-30',
+    ])
+    expect(datesOf({ to: '2026-11-10' })).toEqual(['2026-11-10'])
+  })
+
+  it('filters by the client id', () => {
+    expect(datesOf({ clienteId: OTHER_CLIENTE.id })).toEqual(['2026-11-30'])
+  })
+
+  it('tipo and estado accept several values', () => {
+    expect(datesOf({ type: '32' })).toEqual(['2026-12-03', '2026-11-20'])
+    expect(datesOf({ status: ['aceptado', 'rechazado'] })).toEqual([
+      '2026-11-20',
+      '2026-11-10',
+    ])
+  })
+
+  it('combines every filter', () => {
+    expect(
+      datesOf({
+        type: '32',
+        status: 'aceptado-condicional',
+        from: '2026-12-01',
+      }),
+    ).toEqual(['2026-12-03'])
+  })
+
+  it('the filtered total changes; the total without filters does not', () => {
+    const body = freshStores(seed).facturas.list({ type: '32' }).body
+    expect(body.total).toBe(2)
+    expect(body.totalUnfiltered).toBe(4)
+  })
+
+  it('no match: an empty page with total 0, so the page shows "Ninguna factura coincide" (S13)', () => {
+    const body = freshStores(seed).facturas.list({ from: '2026-12-04' }).body
+    expect(body).toEqual({ items: [], total: 0, totalUnfiltered: 4 })
+  })
+
+  it('ignores invalid values and applies the rest (ADR 0166)', () => {
+    expect(
+      datesOf({ type: ['33', '31'], status: 'anulado', page: 'x' }),
+    ).toEqual(['2026-11-30', '2026-11-10'])
   })
 })
