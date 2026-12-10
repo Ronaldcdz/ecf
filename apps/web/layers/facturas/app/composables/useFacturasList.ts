@@ -40,7 +40,10 @@ export function useFacturasList() {
   })
 
   const query = computed(() => listQueryFromRoute(route.query))
-  watch(query, (current) => load(current), { immediate: true })
+  // Only in the browser: on the server nobody waits for the answer, so it would be a wasted request.
+  // The first paint is the skeleton, as in clientes and servicios, which load in `onMounted`.
+  if (!import.meta.server)
+    watch(query, (current) => load(current), { immediate: true })
 
   // `push`, not `replace`: each change is an entry in the history (ADR 0166).
   const navigate = (next: typeof NO_FILTERS) =>

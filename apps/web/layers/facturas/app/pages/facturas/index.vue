@@ -1,16 +1,118 @@
 <script setup lang="ts">
-// Placeholder of the invoice list until its story; "Nueva factura" opens from here (ADRs 0040, 0154).
+// The invoice list (listado S2, S3, S5, S11–S13). Container component: `useFacturasList` reads the page and the
+// filters from the URL and loads the list; this page chooses which state to show. The pieces are presentational.
+import type { InvoiceListItem } from '@ecf/shared'
+import { goToPage, toRouteQuery } from '../../facturas/invoice-list-query'
+import { countText, listView } from '../../facturas/invoice-list-view'
+
 definePageMeta({ title: 'Facturas' })
 useHead({ title: 'Facturas' })
+
+const { query, list, status, pageCount, setPage, clearFilters, reload } =
+  useFacturasList()
+
+const view = computed(() => listView(status.value, list.value))
+
+// The footer stays while another page loads, so the button that was pressed keeps the keyboard focus.
+const showPagination = computed(
+  () =>
+    (view.value === 'list' || view.value === 'loading') &&
+    pageCount.value > 1 &&
+    query.value.page <= pageCount.value,
+)
+
+const firstPage = computed(() => ({
+  query: toRouteQuery(goToPage(query.value, 1)),
+}))
+
+const open = (factura: InvoiceListItem) => navigateTo(`/facturas/${factura.id}`)
 </script>
 
 <template>
-  <UEmpty
-    icon="i-lucide-construction"
-    title="Aquí verás tus facturas"
-    description="La lista de facturas está en construcción."
-    :actions="[
-      { label: 'Nueva factura', icon: 'i-lucide-plus', to: '/facturas/nueva' },
-    ]"
-  />
+  <div class="flex flex-col gap-4 p-4 md:p-6">
+    <FacturasToolbar v-if="view !== 'empty'" />
+
+    <FacturasSkeleton v-if="view === 'loading'" />
+
+    <UAlert
+      v-else-if="view === 'error'"
+      role="alert"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-circle-alert"
+      title="No se pudieron cargar las facturas"
+      description="Revisa tu conexión e inténtalo de nuevo."
+      :actions="[
+        {
+          label: 'Reintentar',
+          icon: 'i-lucide-refresh-cw',
+          color: 'neutral',
+          variant: 'outline',
+          onClick: () => reload(),
+        },
+      ]"
+    />
+
+    <UEmpty
+      v-else-if="view === 'empty'"
+      icon="i-lucide-file-text"
+      title="Aún no tienes facturas"
+      description="Emite tu primera factura de crédito fiscal o de consumo y aparecerá aquí."
+      :actions="[
+        {
+          label: 'Nueva factura',
+          icon: 'i-lucide-plus',
+          to: '/facturas/nueva',
+        },
+      ]"
+    />
+
+    <UEmpty
+      v-else-if="view === 'no-results'"
+      icon="i-lucide-funnel"
+      title="Ninguna factura coincide con los filtros"
+      description="Prueba con otro periodo, cliente o estado."
+      :actions="[
+        {
+          label: 'Limpiar filtros',
+          color: 'neutral',
+          variant: 'outline',
+          onClick: () => clearFilters(),
+        },
+      ]"
+    />
+
+    <UEmpty
+      v-else-if="view === 'out-of-range'"
+      icon="i-lucide-file-x"
+      title="Esta página no existe"
+      :description="`La lista llega hasta la página ${pageCount}.`"
+      :actions="[
+        {
+          label: 'Ir a la página 1',
+          color: 'neutral',
+          variant: 'outline',
+          to: firstPage,
+        },
+      ]"
+    />
+
+    <template v-else-if="list">
+      <p class="text-sm text-muted">{{ countText(list.total) }}</p>
+      <FacturasTable
+        :facturas="list.items"
+        class="hidden md:block"
+        @open="open"
+      />
+      <FacturasCards :facturas="list.items" class="md:hidden" />
+    </template>
+
+    <FacturasPagination
+      v-if="showPagination && list"
+      :page="query.page"
+      :page-count="pageCount"
+      :total="list.total"
+      @change="setPage"
+    />
+  </div>
 </template>

@@ -30,7 +30,7 @@ test.describe('desktop', () => {
     await goto('/', { waitUntil: 'hydration' })
 
     await expect(page).toHaveURL(/\/facturas$/)
-    await expect(page.getByText('Aquí verás tus facturas')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Facturas', level: 1 })).toBeVisible()
   })
 
   test('menu shows Facturas, Clientes, Servicios in that order (S4)', async ({ page, goto }) => {
