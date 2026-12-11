@@ -11,6 +11,7 @@ import { expect, test } from '@nuxt/test-utils/playwright'
 import { todayInSantoDomingo } from '@ecf/shared'
 import type { InvoiceListItem } from '@ecf/shared'
 import { signIn } from '../../../playwright/sign-in'
+import { SEED_CLIENTES } from '../../../server/utils/clientes-seed'
 import { clientesStore } from '../../../server/utils/clientes-store'
 import { facturasSeed } from '../../../server/utils/facturas-seed'
 import { createFacturasStore } from '../../../server/utils/facturas-store'
@@ -292,7 +293,8 @@ test.describe('desktop', () => {
     ).toBeVisible()
     await expect(page.getByRole('table')).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Limpiar filtros' }).click()
+    // The filter bar has its own "Limpiar filtros" (T7); this is the one of the empty state, after the bar.
+    await page.getByRole('button', { name: 'Limpiar filtros' }).last().click()
 
     await expect(page).toHaveURL(/\/facturas$/)
     await expect(rows(page)).toHaveCount(10)
@@ -413,5 +415,215 @@ test.describe('mobile', () => {
     await expect(loadingRegion(page)).toBeVisible()
     release()
     await expect(cards(page)).toHaveCount(10)
+  })
+})
+
+/**
+ * The filter bar (T7: S1, S7–S10; ADRs 0162, 0164, 0165, 0167, 0174, 0175, 0178).
+ * The seed (S14) has 2 invoices of today, 9 of type 32, 3 rechazadas and 3 of the first sample client.
+ */
+const filterBar = (page: Page) => page.getByRole('group', { name: 'Filtros' })
+const fechaButton = (page: Page) =>
+  filterBar(page).getByRole('button', { name: /^Fecha:/ })
+// The value is part of the name ("Estado: Rechazado"), so a screen reader hears what is filtered.
+const combobox = (page: Page, name: string) =>
+  filterBar(page).getByRole('button', { name: new RegExp(`^${name}:`) })
+const firstCliente = SEED_CLIENTES[0]!
+
+/** The URL search params, to check the filters the page keeps (S10). */
+const searchOf = (page: Page) => new URL(page.url()).searchParams
+
+test.describe('filters, desktop', () => {
+  test('the four filters say "Todas" and "Todos", and there is no "Limpiar filtros" without filters (S1, ADR 0174)', async ({
+    page,
+    goto,
+  }) => {
+    await goto('/facturas', { waitUntil: 'hydration' })
+
+    await expect(fechaButton(page)).toHaveText(/Fecha:\s*Todas/)
+    await expect(combobox(page, 'Cliente')).toHaveText(/Cliente:\s*Todos/)
+    await expect(combobox(page, 'Tipo')).toHaveText(/Tipo:\s*Todos/)
+    await expect(combobox(page, 'Estado')).toHaveText(/Estado:\s*Todos/)
+    await expect(
+      page.getByRole('button', { name: 'Limpiar filtros' }),
+    ).toHaveCount(0)
+  })
+
+  test('the date shortcut "Hoy" filters at once and goes to the URL (S7, S10, ADRs 0162, 0167)', async ({
+    page,
+    goto,
+  }) => {
+    await goto('/facturas', { waitUntil: 'hydration' })
+    await fechaButton(page).click()
+
+    const menu = page.getByRole('dialog', { name: /^Fecha:/ })
+    await expect(menu.getByRole('radio', { name: 'Todas' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+    await menu.getByRole('radio', { name: 'Hoy' }).click()
+
+    await expect(page).toHaveURL(new RegExp(`from=${today}&to=${today}`))
+    await expect(rows(page)).toHaveCount(2)
+    await expect(page.getByText('2 facturas', { exact: true })).toBeVisible()
+    await expect(fechaButton(page)).toHaveText(/Fecha:\s*Hoy/)
+  })
+
+  test('"Personalizado" is a range on the calendar, and the button says it (S7, ADR 0175)', async ({
+    page,
+    goto,
+  }) => {
+    // The month before this one is wholly in the past, so its days 1 and 15 can always be chosen.
+    const [year, month] = today.split('-').map(Number) as [number, number]
+    const previous = new Date(Date.UTC(year, month - 2, 1))
+    const yyyy = previous.getUTCFullYear()
+    const mm = String(previous.getUTCMonth() + 1).padStart(2, '0')
+
+    await goto('/facturas', { waitUntil: 'hydration' })
+    await fechaButton(page).click()
+    const menu = page.getByRole('dialog', { name: /^Fecha:/ })
+    await menu.getByRole('radio', { name: 'Personalizado' }).click()
+    await menu.getByRole('button', { name: 'Mes anterior' }).click()
+    const days = menu.getByRole('gridcell')
+    await days.getByText('1', { exact: true }).first().click()
+    await days.getByText('15', { exact: true }).first().click()
+
+    await expect(page).toHaveURL(
+      new RegExp(`from=${yyyy}-${mm}-01&to=${yyyy}-${mm}-15`),
+    )
+    const range = `Del 01/${mm}/${yyyy} al 15/${mm}/${yyyy}`
+    await expect(menu.getByText(range)).toBeVisible()
+    await expect(fechaButton(page)).toHaveText(new RegExp(`Fecha:\\s*${range}`))
+  })
+
+  test('the cliente filter searches the clients and filters by one (S8, ADR 0164)', async ({
+    page,
+    goto,
+  }) => {
+    await goto('/facturas', { waitUntil: 'hydration' })
+    await combobox(page, 'Cliente').click()
+    await page.getByRole('combobox', { name: 'Buscar cliente' }).fill('Ferre')
+    await page.getByRole('option', { name: firstCliente.businessName }).click()
+
+    await expect(page).toHaveURL(new RegExp(`clienteId=${firstCliente.id}`))
+    await expect(rows(page)).toHaveCount(3)
+    for (const row of await rows(page).all())
+      await expect(row).toContainText(firstCliente.businessName)
+    await expect(combobox(page, 'Cliente')).toHaveText(
+      new RegExp(`Cliente:\\s*${firstCliente.businessName}`),
+    )
+  })
+
+  test('tipo and estado take several values, named with commas (S9, ADRs 0165, 0174)', async ({
+    page,
+    goto,
+  }) => {
+    await goto('/facturas', { waitUntil: 'hydration' })
+
+    await combobox(page, 'Tipo').click()
+    await page.getByRole('option', { name: '32 · Consumo' }).click()
+    await page.keyboard.press('Escape')
+    await expect(page).toHaveURL(/type=32/)
+    await expect(page.getByText('9 facturas', { exact: true })).toBeVisible()
+
+    await combobox(page, 'Estado').click()
+    await page.getByRole('option', { name: 'Rechazado' }).click()
+    await page.getByRole('option', { name: 'En proceso' }).click()
+    await page.keyboard.press('Escape')
+
+    await expect(page).toHaveURL(/status=rechazado&status=en-proceso/)
+    await expect(combobox(page, 'Estado')).toHaveText(
+      /Estado:\s*Rechazado, En proceso/,
+    )
+    // Type 32 and (rechazado or en proceso): days 0, 1 and 25 of the seed.
+    await expect(rows(page)).toHaveCount(3)
+  })
+
+  test('a filter from page 2 goes back to page 1 (S10, ADR 0167)', async ({
+    page,
+    goto,
+  }) => {
+    await goto('/facturas?page=2', { waitUntil: 'hydration' })
+    await combobox(page, 'Estado').click()
+    await page.getByRole('option', { name: 'Rechazado' }).click()
+    await page.keyboard.press('Escape')
+
+    await expect(page).toHaveURL(/\/facturas\?status=rechazado$/)
+    await expect(rows(page)).toHaveCount(3)
+  })
+
+  test('"Limpiar filtros" in the bar removes every filter (S10, ADR 0174)', async ({
+    page,
+    goto,
+  }) => {
+    await goto(
+      `/facturas?type=31&status=aceptado&clienteId=${firstCliente.id}`,
+      {
+        waitUntil: 'hydration',
+      },
+    )
+    await expect(combobox(page, 'Cliente')).toHaveText(
+      new RegExp(firstCliente.businessName),
+    )
+
+    await filterBar(page)
+      .getByRole('button', { name: 'Limpiar filtros' })
+      .click()
+
+    await expect(page).toHaveURL(/\/facturas$/)
+    expect([...searchOf(page).keys()]).toEqual([])
+    await expect(rows(page)).toHaveCount(10)
+    await expect(fechaButton(page)).toHaveText(/Fecha:\s*Todas/)
+  })
+})
+
+test.describe('filters, mobile', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('"Filtros" opens a bottom panel that filters at once; "Ver N facturas" only closes it (ADR 0178)', async ({
+    page,
+    goto,
+  }) => {
+    await goto('/facturas', { waitUntil: 'hydration' })
+    await page.getByRole('button', { name: 'Filtros', exact: true }).click()
+
+    const panel = page.getByRole('dialog', { name: 'Filtros' })
+    await expect(panel.getByText('Fecha de emisión')).toBeVisible()
+    await panel.getByRole('checkbox', { name: 'Rechazado' }).click()
+
+    // Already applied: the URL and the button change before the panel closes.
+    await expect(page).toHaveURL(/status=rechazado/)
+    await panel.getByRole('button', { name: 'Ver 3 facturas' }).click()
+
+    await expect(panel).toBeHidden()
+    await expect(cards(page)).toHaveCount(3)
+    await expect(
+      page.getByRole('button', { name: 'Filtros, 1 activo' }),
+    ).toBeVisible()
+  })
+
+  test('the date chips and "Limpiar filtros" of the panel (S7, ADR 0178)', async ({
+    page,
+    goto,
+  }) => {
+    await goto('/facturas', { waitUntil: 'hydration' })
+    await page.getByRole('button', { name: 'Filtros', exact: true }).click()
+    const panel = page.getByRole('dialog', { name: 'Filtros' })
+
+    await panel.getByRole('button', { name: 'Hoy' }).click()
+    await expect(page).toHaveURL(new RegExp(`from=${today}&to=${today}`))
+    await expect(panel.getByRole('button', { name: 'Hoy' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(
+      panel.getByRole('button', { name: 'Ver 2 facturas' }),
+    ).toBeVisible()
+
+    await panel.getByRole('button', { name: 'Limpiar filtros' }).click()
+    await expect(page).toHaveURL(/\/facturas$/)
+    await expect(
+      panel.getByRole('button', { name: 'Ver 25 facturas' }),
+    ).toBeVisible()
   })
 })

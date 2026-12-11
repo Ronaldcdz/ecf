@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// The invoice list (listado S2, S3, S5, S11–S13). Container component: `useFacturasList` reads the page and the
+// The invoice list (listado S1–S3, S5, S7–S13). Container component: `useFacturasList` reads the page and the
 // filters from the URL and loads the list; this page chooses which state to show. The pieces are presentational.
+import { todayInSantoDomingo } from '@ecf/shared'
 import type { InvoiceListItem } from '@ecf/shared'
 import { goToPage, toRouteQuery } from '../../facturas/invoice-list-query'
 import { countText, listView } from '../../facturas/invoice-list-view'
@@ -8,8 +9,28 @@ import { countText, listView } from '../../facturas/invoice-list-view'
 definePageMeta({ title: 'Facturas' })
 useHead({ title: 'Facturas' })
 
-const { query, list, status, pageCount, setPage, clearFilters, reload } =
-  useFacturasList()
+const {
+  query,
+  list,
+  status,
+  hasFilters,
+  pageCount,
+  setFilters,
+  setPage,
+  clearFilters,
+  reload,
+} = useFacturasList()
+
+// The cliente filter lists the clients through their public composable (ADR 0153); one load for the whole app.
+const { clientes, status: clientesStatus, load: loadClientes } = useClientes()
+onMounted(() => {
+  if (clientesStatus.value === 'idle') void loadClientes()
+})
+const clientesLoading = computed(
+  () => clientesStatus.value === 'idle' || clientesStatus.value === 'loading',
+)
+// The date shortcuts count from today in Santo Domingo (ADR 0141).
+const today = todayInSantoDomingo()
 
 const view = computed(() => listView(status.value, list.value))
 
@@ -30,7 +51,17 @@ const open = (factura: InvoiceListItem) => navigateTo(`/facturas/${factura.id}`)
 
 <template>
   <div class="flex flex-col gap-4 p-4 md:p-6">
-    <FacturasToolbar v-if="view !== 'empty'" />
+    <FacturasToolbar
+      v-if="view !== 'empty'"
+      :query="query"
+      :clientes="clientes"
+      :clientes-loading="clientesLoading"
+      :has-filters="hasFilters"
+      :total="list?.total ?? 0"
+      :today="today"
+      @change="setFilters"
+      @clear="clearFilters"
+    />
 
     <FacturasSkeleton v-if="view === 'loading'" />
 
