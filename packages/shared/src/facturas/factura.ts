@@ -5,6 +5,7 @@ import {
   ITEM_TYPES,
   servicioInputSchema,
 } from '../servicios/servicio'
+import { INVOICE_STATUS_CODES } from './estado'
 import { invoiceTotals, toCents, toHundredths } from './totales'
 
 // The e-CF types of this story (ADR 0047): 31 = Factura de Crédito Fiscal, 32 = Factura de Consumo.
@@ -329,6 +330,8 @@ export const invoiceSchema = z
     paymentDueDate: z.iso.date().nullable(),
     /** <FechaVencimientoSecuencia>: required on 31, not allowed on 32 (Formato p. 5; ADR 0055). */
     sequenceExpiresOn: z.iso.date().nullable(),
+    /** One of the four DGII estados (informe técnico p. 15; ADR 0161); a new invoice is "en proceso" (ADR 0172). */
+    status: z.enum(INVOICE_STATUS_CODES),
     lines: z.array(emittedLineSchema).min(1).max(INVOICE_LINES_MAX),
     totals: z.object({
       taxedByRate: byTaxedRate,

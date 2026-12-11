@@ -3,10 +3,18 @@
 // of `packages/shared`. A component never calls `$fetch` itself (CLAUDE.md).
 import {
   errorMessageSchema,
+  invoiceListSchema,
   invoiceSchema,
   validationErrorsSchema,
 } from '@ecf/shared'
-import type { Invoice, InvoiceInput, ValidationErrors } from '@ecf/shared'
+import type {
+  Invoice,
+  InvoiceInput,
+  InvoiceList,
+  InvoiceListQuery,
+  ValidationErrors,
+} from '@ecf/shared'
+import { toRouteQuery } from './invoice-list-query'
 
 export type FacturasErrorKind = 'validation' | 'not-found' | 'unknown'
 
@@ -25,11 +33,18 @@ export class FacturasError extends Error {
 export const LOAD_FAILED_MESSAGE =
   'No pudimos cargar la factura. Inténtalo de nuevo.'
 const EMIT_FAILED = 'No pudimos emitir la factura. Inténtalo de nuevo.'
+// Exported so the list shows the same text when a load fails for an unexpected reason.
+export const LIST_FAILED_MESSAGE =
+  'No pudimos cargar las facturas. Inténtalo de nuevo.'
 
 // Only the part of `$fetch` this client needs, so tests can pass a fake.
 export type Fetcher = (
   url: string,
-  options: { method: 'GET' | 'POST'; body?: InvoiceInput },
+  options: {
+    method: 'GET' | 'POST'
+    body?: InvoiceInput
+    query?: Record<string, string | string[]>
+  },
 ) => Promise<unknown>
 
 const nuxtFetcher: Fetcher = (url, options) => $fetch(url, options)
@@ -96,4 +111,24 @@ export async function getFactura(
   const invoice = invoiceSchema.safeParse(answer)
   if (!invoice.success) throw new FacturasError('unknown', LOAD_FAILED_MESSAGE)
   return invoice.data
+}
+
+/** One page of the list (listado S4; ADR 0158): the filters and the page go as query params, as in the URL. */
+export async function listFacturas(
+  query: InvoiceListQuery,
+  fetcher: Fetcher = nuxtFetcher,
+): Promise<InvoiceList> {
+  let answer: unknown
+  try {
+    answer = await fetcher('/api/facturas', {
+      method: 'GET',
+      query: toRouteQuery(query),
+    })
+  } catch {
+    throw new FacturasError('unknown', LIST_FAILED_MESSAGE)
+  }
+
+  const list = invoiceListSchema.safeParse(answer)
+  if (!list.success) throw new FacturasError('unknown', LIST_FAILED_MESSAGE)
+  return list.data
 }

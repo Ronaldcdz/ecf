@@ -411,6 +411,7 @@ function emitted(overrides: Record<string, unknown> = {}) {
     paymentMethod: null,
     paymentDueDate: null,
     sequenceExpiresOn: '2027-12-31',
+    status: 'en-proceso',
     lines: [
       {
         serviceId: null,
@@ -508,6 +509,18 @@ describe('invoiceSchema: an emitted invoice as the API answers it', () => {
       sequenceExpiresOn: null,
     })
     expect(invoiceSchema.safeParse(input).success).toBe(true)
+  })
+
+  it('carries one of the four DGII estados (informe técnico p. 15; ADR 0161)', () => {
+    expect(
+      invoiceSchema.safeParse(emitted({ status: 'rechazado' })).success,
+    ).toBe(true)
+    expect(
+      invoiceSchema.safeParse(emitted({ status: 'anulado' })).success,
+    ).toBe(false)
+    expect(
+      invoiceSchema.safeParse(emitted({ status: undefined })).success,
+    ).toBe(false)
   })
 
   it('rejects an e-NCF that does not match the type', () => {

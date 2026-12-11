@@ -3,7 +3,12 @@
  * the answers of the routes into invoices or into a `FacturasError` the form and the emitted page can show.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { emitFactura, FacturasError, getFactura } from './facturas-request'
+import {
+  emitFactura,
+  FacturasError,
+  getFactura,
+  listFacturas,
+} from './facturas-request'
 import { emittedInvoice, INPUT } from './fixtures'
 
 /** A fake of `$fetch` that fails like the real one: an error with `status` and `data`. */
@@ -82,6 +87,67 @@ describe('getFactura', () => {
     expect(error.kind).toBe('unknown')
     expect(error.message).toBe(
       'No pudimos cargar la factura. Inténtalo de nuevo.',
+    )
+  })
+})
+
+describe('listFacturas (listado S4; ADR 0158)', () => {
+  const LIST = {
+    items: [
+      {
+        id: '5b7e9c1d-2a3f-4e6b-8c0d-9e1f2a3b4c5d',
+        encf: 'E310000000001',
+        type: 31,
+        issueDate: '2026-12-04',
+        buyerName: 'Ferretería El Progreso SRL',
+        total: 7080,
+        status: 'en-proceso',
+      },
+    ],
+    total: 1,
+    totalUnfiltered: 25,
+  }
+  const QUERY = {
+    page: 2,
+    from: '2026-11-01',
+    to: null,
+    clienteId: null,
+    type: [31, 32],
+    status: [],
+  } as const
+
+  it('sends the filters and the page as query params, only those that are set', async () => {
+    const fetcher = vi.fn(() => Promise.resolve(LIST))
+    await expect(
+      listFacturas({ ...QUERY, type: [...QUERY.type], status: [] }, fetcher),
+    ).resolves.toEqual(LIST)
+    expect(fetcher).toHaveBeenCalledWith('/api/facturas', {
+      method: 'GET',
+      query: { page: '2', from: '2026-11-01', type: ['31', '32'] },
+    })
+  })
+
+  it('a failure gives the generic list message', async () => {
+    const error = await failureOf(
+      listFacturas(
+        { ...QUERY, type: [], status: [] },
+        failingWith(500, 'boom'),
+      ),
+    )
+    expect(error.kind).toBe('unknown')
+    expect(error.message).toBe(
+      'No pudimos cargar las facturas. Inténtalo de nuevo.',
+    )
+  })
+
+  it('an answer that does not match the shared schema is a failure too', async () => {
+    const error = await failureOf(
+      listFacturas({ ...QUERY, type: [], status: [] }, () =>
+        Promise.resolve({ items: 'x' }),
+      ),
+    )
+    expect(error.message).toBe(
+      'No pudimos cargar las facturas. Inténtalo de nuevo.',
     )
   })
 })
