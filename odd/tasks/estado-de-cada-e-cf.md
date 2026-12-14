@@ -33,7 +33,7 @@ Out of scope: consumer invoices under RD$250,000 are sent to the DGII as a summa
 | T3 | Status message and status response schemas in shared + tests | S4, S5 | 60 min | T1 | inline | done (RED then GREEN; lint, typecheck, test pass; no review due) | bd1d70d |
 | T4 | Mock status endpoint, seed messages, resolve to aceptado + tests | S3, S5, S6 | 90 min | T3 | inline | done (RED then GREEN; lint, typecheck, test pass; no review due) | 94fd6d0 |
 | T5 | Status polling composable + tests | S7, S8 | 90 min | T4 | inline | done (verified, no blockers; lint, typecheck, test pass) | 081d3bf |
-| T6 | Detail page: badge, alert, reasons, retry button + E2E | S1, S2, S7–S10 | 120 min | T2, T5 | inline | in progress | |
+| T6 | Detail page: badge, alert, reasons, retry button + E2E | S1, S2, S7–S10 | 120 min | T2, T5 | inline | done (verified, no blockers; lint, typecheck, test, E2E pass) | 56f6b0e |
 
 ## Log
 
@@ -52,3 +52,4 @@ Out of scope: consumer invoices under RD$250,000 are sent to the DGII as a summa
 - **L13** (2026-12-14, T6) — Asked whether to fix the five advisories of L12 as part of T6; verbatim: "Sí". T6 includes R4-001, R3-001, R4-002, R2-001 and R2-002.
 - **L14** (2026-12-14, T6) — `invoice-status-view.ts`, badge and alert in the detail, the five L12 advisories, `e2e/estado.spec.ts`. Feature-end verifier: S1–S10 met, no blockers; two advisories (keyboard focus is probably lost when "Consultar de nuevo" disappears; a rejection with no messages shows a fallback sentence not in the design). E2E facturas: 170 pass, 1 WebKit failure from a race in the new spec (the clock moved before the next wait existed); fixed in the spec, then 24/24 repeats of the two clock tests in three browsers.
 - **L15** (2026-12-14, T6) — Decision 14, the button while "Consultar de nuevo" asks: options hide it / keep it busy / hide it and move the focus; verbatim: "B Para mantener el UX". ADR 0197.
+- **L16** (2026-12-14, close) — Native review of 081d3bf..56f6b0e: high, consent granted, approved and acknowledged (boundary now 56f6b0e). One suggestion, non-blocking (R4-001): while a manual retry is stalled the button stays busy and the only way out is to leave or reload; Phase 3 must confirm that the API limit also covers stalled connections (ADR 0196). Story code complete; next step: pull request (user decision).
