@@ -77,8 +77,16 @@ export type {
   PaymentMethodCode,
   PaymentTypeCode,
 } from './facturas/factura'
-export { INVOICE_STATUS_CODES, INVOICE_STATUSES } from './facturas/estado'
-export type { InvoiceStatus } from './facturas/estado'
+export {
+  INVOICE_STATUS_CODES,
+  INVOICE_STATUSES,
+  invoiceStatusSchema,
+} from './facturas/estado'
+export type {
+  DgiiMessage,
+  InvoiceStatus,
+  InvoiceStatusAnswer,
+} from './facturas/estado'
 export {
   INVOICES_PAGE_SIZE,
   invoiceListItemSchema,

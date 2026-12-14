@@ -41,6 +41,8 @@ export function emittedInvoice(overrides: Partial<Invoice> = {}): Invoice {
     paymentDueDate: null,
     sequenceExpiresOn: '2027-12-31',
     status: 'en-proceso',
+    messages: [],
+    sequenceUsed: true,
     lines: [
       {
         serviceId: null,

@@ -185,6 +185,9 @@ export function createFacturasStore(deps: FacturasStoreDeps): FacturasStore {
       paymentDueDate: data.paymentDueDate,
       sequenceExpiresOn: data.type === 31 ? sequenceExpiresOn : null,
       status,
+      // No answer from the DGII yet. `true` is assumed: the number is taken (mock only).
+      messages: [],
+      sequenceUsed: true,
       lines: linesWithAmounts(lines),
       totals: totalsOf(lines),
     }

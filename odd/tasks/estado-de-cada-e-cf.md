@@ -14,8 +14,8 @@ Story criteria, verbatim from Notion:
 
 Design:
 
-- **S4** — The contract adds `mensajes: [{ codigo, valor }]` (p. 23; Decision 2) and `secuenciaUtilizada` (pp. 24–25: `true` means the e-NCF cannot be reused). `secuenciaUtilizada` is kept but not shown (Decision 6). ADRs 0182, 0186.
-- **S5** — New `GET /api/facturas/:id/estado` returns only `estado`, `mensajes` and `secuenciaUtilizada` (Decision 10). Assumption: 404 with `{ message }` for an unknown id, as `GET /api/facturas/:id`. ADR 0190.
+- **S4** — The contract adds `messages: [{ code, value }]` (DGII `mensajes`, p. 23; Decision 2) and `sequenceUsed` (DGII `secuenciaUtilizada`, pp. 24–25: `true` means the e-NCF cannot be reused). `sequenceUsed` is kept but not shown (Decision 6). ADRs 0182, 0186, 0194.
+- **S5** — New `GET /api/facturas/:id/estado` returns only `status`, `messages` and `sequenceUsed` (Decision 10). Assumption: 404 with `{ message }` for an unknown id, as `GET /api/facturas/:id`. ADRs 0190, 0194.
 - **S6** — The mock always resolves "en proceso" to "aceptado" (Decision 5). Rejected and conditionally accepted sample invoices carry messages, which are invented sample data, not DGII codes. Assumption: it resolves about 5 s after the invoice is emitted. ADR 0185.
 - **S7** — While an invoice is "en proceso", the detail asks again after 2, 4, 8 and 16 s (Decisions 3, 4). It stops on a result, on leaving the screen, or after the last try; then it says the invoice is still in process and offers "Consultar de nuevo". Assumption: it starts again each time such an invoice is opened. ADRs 0183, 0184, 0193.
 - **S8** — A failed query counts as a try and the sequence goes on. If the last try fails, an error toast that closes by itself is shown (Decision 11, L4). ADR 0191.
@@ -29,8 +29,8 @@ Out of scope: consumer invoices under RD$250,000 are sent to the DGII as a summa
 | ID | Task | Specs | Est. | Depends | Route | Status | Commit |
 |---|---|---|---|---|---|---|---|
 | T1 | Register decisions as ADRs and document the DGII source | all | 60 min | — | inline | done (ADRs 0181–0191; assess: medium, under budget, no review due) | 6acf3ce |
-| T2 | Design the invoice detail states in Claude Design | S7–S10 | 60 min | T1 | inline | done (boards approved; ADRs 0192–0193), awaiting commit | |
-| T3 | Status message and status response schemas in shared + tests | S4, S5 | 60 min | T1 | inline | pending | |
+| T2 | Design the invoice detail states in Claude Design | S7–S10 | 60 min | T1 | inline | done (boards approved; ADRs 0192–0193; no review due) | e069a92 |
+| T3 | Status message and status response schemas in shared + tests | S4, S5 | 60 min | T1 | inline | done (RED then GREEN; lint, typecheck, test pass), awaiting commit | |
 | T4 | Mock status endpoint, seed messages, resolve to aceptado + tests | S3, S5, S6 | 90 min | T3 | inline | pending | |
 | T5 | Status polling composable + tests | S7, S8 | 90 min | T4 | inline | pending | |
 | T6 | Detail page: badge, alert, reasons, retry button + E2E | S1, S2, S7–S10 | 120 min | T2, T5 | inline | pending | |
@@ -43,3 +43,4 @@ Out of scope: consumer invoices under RD$250,000 are sent to the DGII as a summa
 - **L4** (2026-12-14, T1) — Reason for decision 11, verbatim: "Para seguir intentanto y ya si en el último intento falla mostrarle un error tipo snack que desaparezca solo". It adds a requirement: a toast when the last try fails. S8 rewritten; ADR 0191 written.
 - **L5** (2026-12-14, T2) — UI decisions: badge next to the e-NCF ("A"); activity indicator while querying ("A"). The user asked for the mobile version ("Solo falta la versión para móvil") and approved desktop and mobile boards with their texts: "Aprovado". [Canvas](https://claude.ai/artifact/3g7JXRsoMDMz3JG8vZAunZ), `FacturaDetalle*` and `FacturaDetalleMobile*`. ADRs pending the reasons.
 - **L6** (2026-12-14, T2) — Reasons: badge in the header, "Más visible a primera vista"; activity indicator, "Se ve en tiempo real lo que pasa". ADRs 0192 and 0193 written.
+- **L7** (2026-12-14, T3) — Field names asked before the schema, because CLAUDE.md requires English and Decisions 2 and 6 used the DGII names: "A porque ya es como lo tenemos" (ADR 0194). RED: 9 new tests failed; GREEN: `invoiceStatusSchema` in `estado.ts`, spread into `invoiceSchema`; mock store and web fixture send `messages: []`, `sequenceUsed: true` (assumption for a number already taken; T4 owns the seeds). Shared 309, web 605 pass. The `estado.ts` citation now says p. 16 (L2). Risk: none.
