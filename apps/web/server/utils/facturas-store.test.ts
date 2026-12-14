@@ -3,7 +3,11 @@
  * Every test builds its own stores, so none of them sees another one's changes.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { invoiceListSchema, invoiceSchema } from '@ecf/shared'
+import {
+  invoiceListSchema,
+  invoiceSchema,
+  invoiceStatusSchema,
+} from '@ecf/shared'
 import type { InvoiceStatus } from '@ecf/shared'
 import { createClientesStore } from './clientes-store'
 import { SEED_CLIENTES } from './clientes-seed'
@@ -413,5 +417,88 @@ describe('GET /api/facturas: filters (S1, S7–S9; ADRs 0162, 0164, 0165)', () =
     expect(
       datesOf({ type: ['33', '31'], status: 'anulado', page: 'x' }),
     ).toEqual(['2026-11-30', '2026-11-10'])
+  })
+})
+
+// ADR 0190: what the detail asks while the invoice is "en proceso" (S5, S6; ADRs 0185, 0194).
+describe('GET /api/facturas/:id/estado', () => {
+  function emitted() {
+    const { facturas } = freshStores()
+    const created = facturas.create(invoice())
+    if (created.status !== 201) throw new Error('expected 201')
+    return { facturas, id: created.body.id }
+  }
+
+  it('answers only status, messages and sequenceUsed', () => {
+    const { facturas, id } = emitted()
+
+    const result = facturas.statusOf(id)
+
+    expect(result).toEqual({
+      status: 200,
+      body: { status: 'en-proceso', messages: [], sequenceUsed: true },
+    })
+    expect(invoiceStatusSchema.safeParse(result.body).success).toBe(true)
+  })
+
+  it('stays "en proceso" until 5 seconds after the invoice was emitted', () => {
+    const { facturas, id } = emitted()
+
+    vi.advanceTimersByTime(4999)
+
+    expect(facturas.statusOf(id).body).toMatchObject({ status: 'en-proceso' })
+  })
+
+  it('resolves to "aceptado" at 5 seconds', () => {
+    const { facturas, id } = emitted()
+
+    vi.advanceTimersByTime(5000)
+
+    expect(facturas.statusOf(id).body).toEqual({
+      status: 'aceptado',
+      messages: [],
+      sequenceUsed: true,
+    })
+  })
+
+  it('keeps the answer: the invoice and the list show it afterwards', () => {
+    const { facturas, id } = emitted()
+    vi.advanceTimersByTime(5000)
+
+    facturas.statusOf(id)
+
+    expect(facturas.get(id).body).toMatchObject({ status: 'aceptado' })
+    expect(facturas.list({}).body.items[0]?.status).toBe('aceptado')
+  })
+
+  // So the list and its estado filter keep sample invoices "en proceso" until someone opens one.
+  it('does not change an invoice nobody asked about', () => {
+    const { facturas, id } = emitted()
+
+    vi.advanceTimersByTime(60_000)
+
+    expect(facturas.get(id).body).toMatchObject({ status: 'en-proceso' })
+  })
+
+  it('answers the messages of a rejected sample invoice and never changes it', () => {
+    const messages = [{ code: 1, value: 'Mensaje de ejemplo' }]
+    const { facturas } = freshStores([
+      { ...seeded('2026-12-01', {}, 'rechazado'), messages },
+    ])
+    const id = facturas.list({}).body.items[0]!.id
+    vi.advanceTimersByTime(60_000)
+
+    expect(facturas.statusOf(id).body).toEqual({
+      status: 'rechazado',
+      messages,
+      sequenceUsed: true,
+    })
+  })
+
+  it('answers 404 for an id that does not exist', () => {
+    expect(freshStores().facturas.statusOf(missingId)).toEqual({
+      status: 404,
+      body: { message: 'No existe esa factura.' },
+    })
   })
 })

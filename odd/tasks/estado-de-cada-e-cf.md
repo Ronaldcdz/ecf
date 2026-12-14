@@ -30,8 +30,8 @@ Out of scope: consumer invoices under RD$250,000 are sent to the DGII as a summa
 |---|---|---|---|---|---|---|---|
 | T1 | Register decisions as ADRs and document the DGII source | all | 60 min | — | inline | done (ADRs 0181–0191; assess: medium, under budget, no review due) | 6acf3ce |
 | T2 | Design the invoice detail states in Claude Design | S7–S10 | 60 min | T1 | inline | done (boards approved; ADRs 0192–0193; no review due) | e069a92 |
-| T3 | Status message and status response schemas in shared + tests | S4, S5 | 60 min | T1 | inline | done (RED then GREEN; lint, typecheck, test pass), awaiting commit | |
-| T4 | Mock status endpoint, seed messages, resolve to aceptado + tests | S3, S5, S6 | 90 min | T3 | inline | pending | |
+| T3 | Status message and status response schemas in shared + tests | S4, S5 | 60 min | T1 | inline | done (RED then GREEN; lint, typecheck, test pass; no review due) | bd1d70d |
+| T4 | Mock status endpoint, seed messages, resolve to aceptado + tests | S3, S5, S6 | 90 min | T3 | inline | done (RED then GREEN; lint, typecheck, test pass), awaiting commit | |
 | T5 | Status polling composable + tests | S7, S8 | 90 min | T4 | inline | pending | |
 | T6 | Detail page: badge, alert, reasons, retry button + E2E | S1, S2, S7–S10 | 120 min | T2, T5 | inline | pending | |
 
@@ -44,3 +44,4 @@ Out of scope: consumer invoices under RD$250,000 are sent to the DGII as a summa
 - **L5** (2026-12-14, T2) — UI decisions: badge next to the e-NCF ("A"); activity indicator while querying ("A"). The user asked for the mobile version ("Solo falta la versión para móvil") and approved desktop and mobile boards with their texts: "Aprovado". [Canvas](https://claude.ai/artifact/3g7JXRsoMDMz3JG8vZAunZ), `FacturaDetalle*` and `FacturaDetalleMobile*`. ADRs pending the reasons.
 - **L6** (2026-12-14, T2) — Reasons: badge in the header, "Más visible a primera vista"; activity indicator, "Se ve en tiempo real lo que pasa". ADRs 0192 and 0193 written.
 - **L7** (2026-12-14, T3) — Field names asked before the schema, because CLAUDE.md requires English and Decisions 2 and 6 used the DGII names: "A porque ya es como lo tenemos" (ADR 0194). RED: 9 new tests failed; GREEN: `invoiceStatusSchema` in `estado.ts`, spread into `invoiceSchema`; mock store and web fixture send `messages: []`, `sequenceUsed: true` (assumption for a number already taken; T4 owns the seeds). Shared 309, web 605 pass. The `estado.ts` citation now says p. 16 (L2). Risk: none.
+- **L8** (2026-12-14, T4) — RED: 7 new tests failed; GREEN: `statusOf` in the mock store, route `[id]/estado.get.ts`, invented messages on the rejected and conditional seeds; web 613 pass. A temporary dev server answered 200 for a rejected sample and 404 for an unknown id. Implementation choice for S6: the invoice resolves when its estado is asked (5 s or more after emission), not on list or get, so sample invoices stay "en proceso" until opened. Risk: none.

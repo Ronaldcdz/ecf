@@ -17,12 +17,14 @@ import type {
   ECfTypeCode,
   ErrorMessage,
   Invoice,
+  DgiiMessage,
   InvoiceData,
   InvoiceLine,
   InvoiceList,
   InvoiceListItem,
   InvoiceListQuery,
   InvoiceStatus,
+  InvoiceStatusAnswer,
   ValidationErrors,
 } from '@ecf/shared'
 import { clientesStore } from './clientes-store'
@@ -38,10 +40,18 @@ export type FacturasGetResult =
   { status: 200; body: Invoice } | { status: 404; body: ErrorMessage }
 
 export type FacturasListResult = { status: 200; body: InvoiceList }
+export type FacturasStatusResult =
+  | { status: 200; body: InvoiceStatusAnswer }
+  | { status: 404; body: ErrorMessage }
+
+/** How long the mock takes to answer as the DGII would, counted from the emission (ADR 0185). */
+export const MOCK_DGII_ANSWER_MS = 5000
 
 export interface FacturasStore {
   create(body: unknown): FacturasCreateResult
   get(id: string): FacturasGetResult
+  /** The DGII's answer (ADR 0190); asking is what resolves an "en proceso" invoice in the mock. */
+  statusOf(id: string): FacturasStatusResult
   /** `query` is the URL query as the route reads it; invalid values are ignored (ADR 0166). */
   list(query: unknown): FacturasListResult
 }
@@ -90,6 +100,11 @@ function totalsOf(lines: InvoiceData['lines']): Invoice['totals'] {
   }
 }
 
+const notFound = () => ({
+  status: 404 as const,
+  body: { message: 'No existe esa factura.' },
+})
+
 // structuredClone copies the nested lines and totals too: the store never shares an object with a caller.
 const copy = (invoice: Invoice): Invoice => structuredClone(invoice)
 
@@ -121,6 +136,7 @@ function matches(invoice: Invoice, query: InvoiceListQuery): boolean {
 
 export function createFacturasStore(deps: FacturasStoreDeps): FacturasStore {
   const invoices = new Map<string, Invoice>()
+  const emittedAt = new Map<string, number>()
   // The last number used of each type. A number is taken only when the invoice is saved,
   // so a rejected invoice leaves no gap (S14).
   const lastSequence: Record<ECfTypeCode, number> = { 31: 0, 32: 0 }
@@ -129,7 +145,11 @@ export function createFacturasStore(deps: FacturasStoreDeps): FacturasStore {
   type CreateResult = FacturasCreateResult
 
   // Validates the body and, when it is valid, saves the invoice with the given estado.
-  function emit(body: unknown, status: InvoiceStatus): CreateResult {
+  function emit(
+    body: unknown,
+    status: InvoiceStatus,
+    messages: DgiiMessage[] = [],
+  ): CreateResult {
     // Not an object: read it as an object with every field missing, so the 400 names the fields.
     const isObject =
       typeof body === 'object' && body !== null && !Array.isArray(body)
@@ -185,13 +205,14 @@ export function createFacturasStore(deps: FacturasStoreDeps): FacturasStore {
       paymentDueDate: data.paymentDueDate,
       sequenceExpiresOn: data.type === 31 ? sequenceExpiresOn : null,
       status,
-      // No answer from the DGII yet. `true` is assumed: the number is taken (mock only).
-      messages: [],
+      messages,
+      // `true` is assumed for every mock invoice: its number is taken.
       sequenceUsed: true,
       lines: linesWithAmounts(lines),
       totals: totalsOf(lines),
     }
     invoices.set(invoice.id, invoice)
+    emittedAt.set(invoice.id, Date.now())
     return { status: 201, body: copy(invoice) }
   }
 
@@ -204,8 +225,8 @@ export function createFacturasStore(deps: FacturasStoreDeps): FacturasStore {
         ? 1
         : 0,
   )
-  for (const { input, status } of seed) {
-    const result = emit(input, status)
+  for (const { input, status, messages } of seed) {
+    const result = emit(input, status, messages)
     if (result.status !== 201)
       throw new Error(`Invalid sample invoice: ${JSON.stringify(result.body)}`)
   }
@@ -243,9 +264,19 @@ export function createFacturasStore(deps: FacturasStoreDeps): FacturasStore {
 
     get(id) {
       const invoice = invoices.get(id)
-      if (!invoice)
-        return { status: 404, body: { message: 'No existe esa factura.' } }
+      if (!invoice) return notFound()
       return { status: 200, body: copy(invoice) }
+    },
+
+    statusOf(id) {
+      const invoice = invoices.get(id)
+      if (!invoice) return notFound()
+      // The mock's DGII always accepts (ADR 0185).
+      const waited = Date.now() - emittedAt.get(id)!
+      if (invoice.status === 'en-proceso' && waited >= MOCK_DGII_ANSWER_MS)
+        invoice.status = 'aceptado'
+      const { status, messages, sequenceUsed } = copy(invoice)
+      return { status: 200, body: { status, messages, sequenceUsed } }
     },
   }
 }
