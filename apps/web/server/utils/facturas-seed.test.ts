@@ -65,4 +65,16 @@ describe('facturasSeed (S14)', () => {
       expect(dates.some((date) => date.startsWith(previousMonth))).toBe(true)
     },
   )
+
+  // Invented sample texts, not DGII codes (ADR 0182).
+  it('gives messages only to the rejected and conditionally accepted invoices', () => {
+    for (const { status, messages = [] } of seed) {
+      const hasReason =
+        status === 'rechazado' || status === 'aceptado-condicional'
+      expect(messages.length > 0).toBe(hasReason)
+      expect(
+        messages.every((m) => m.value.startsWith('Mensaje de ejemplo')),
+      ).toBe(true)
+    }
+  })
 })

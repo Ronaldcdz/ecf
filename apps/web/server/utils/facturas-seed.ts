@@ -1,10 +1,12 @@
-import type { InvoiceInput, InvoiceStatus } from '@ecf/shared'
+import type { DgiiMessage, InvoiceInput, InvoiceStatus } from '@ecf/shared'
 import { SEED_CLIENTES } from './clientes-seed'
 
 /** One sample invoice: what "Nueva factura" would send, plus the estado the DGII gave it. */
 export interface FacturaSeed {
   input: InvoiceInput
   status: InvoiceStatus
+  /** The DGII's reasons; none by default. */
+  messages?: DgiiMessage[]
 }
 
 /** The YYYY-MM-DD date `days` days before `date`. Computed in UTC, so no time zone shifts the day. */
@@ -67,6 +69,27 @@ const ROWS: readonly Row[] = [
   [360, 31, 9, 'aceptado', 'soporte', 5],
 ]
 
+// Invented sample data: the DGII document shows the shape of a message, not a list of codes (ADR 0182).
+const SAMPLE_MESSAGES: Partial<Record<InvoiceStatus, readonly DgiiMessage[]>> =
+  {
+    rechazado: [
+      {
+        code: 1,
+        value: 'Mensaje de ejemplo: la fecha de emisión no es válida.',
+      },
+      {
+        code: 2,
+        value: 'Mensaje de ejemplo: los totales no coinciden con las líneas.',
+      },
+    ],
+    'aceptado-condicional': [
+      {
+        code: 3,
+        value: 'Mensaje de ejemplo: revise la descripción de las líneas.',
+      },
+    ],
+  }
+
 /**
  * The 25 sample invoices the mock starts with, dated relative to `today` (S14; ADR 0173).
  * Both types, the four DGII estados and several clients, so every filter has something to find.
@@ -94,5 +117,6 @@ export function facturasSeed(today: string): FacturaSeed[] {
       ],
     },
     status,
+    messages: structuredClone([...(SAMPLE_MESSAGES[status] ?? [])]),
   }))
 }

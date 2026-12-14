@@ -7,6 +7,7 @@ import {
   emitFactura,
   FacturasError,
   getFactura,
+  getInvoiceStatus,
   listFacturas,
 } from './facturas-request'
 import { emittedInvoice, INPUT } from './fixtures'
@@ -149,5 +150,29 @@ describe('listFacturas (listado S4; ADR 0158)', () => {
     expect(error.message).toBe(
       'No pudimos cargar las facturas. Inténtalo de nuevo.',
     )
+  })
+})
+
+describe('getInvoiceStatus', () => {
+  const answer = { status: 'aceptado', messages: [], sequenceUsed: true }
+
+  it('gets the estado of one invoice, with the id encoded', async () => {
+    const fetcher = vi.fn(() => Promise.resolve(answer))
+
+    await expect(getInvoiceStatus('a/b', fetcher)).resolves.toEqual(answer)
+    expect(fetcher).toHaveBeenCalledWith('/api/facturas/a%2Fb/estado', {
+      method: 'GET',
+      retry: 0,
+    })
+  })
+
+  it.each([
+    ['a failed request', failingWith(500, {})],
+    ['an answer without the contract', () => Promise.resolve({ status: 'x' })],
+  ])('throws a FacturasError on %s', async (_case, fetcher) => {
+    const error = await failureOf(getInvoiceStatus('1', fetcher))
+
+    expect(error.message).toBe('No pudimos consultar el estado.')
+    expect(error.cause).toBeDefined()
   })
 })

@@ -38,7 +38,7 @@ test('emits a 31 and opens its page with the e-NCF, the data, the lines and the 
   await emit(page)
 
   await expect(page).toHaveURL(/\/facturas\/[0-9a-f-]{36}$/)
-  await expect(page.getByRole('status').getByText('Factura emitida.')).toBeVisible()
+  await expect(page.getByRole('status').getByText('En proceso.')).toBeVisible()
   const encf = page.getByRole('navigation', { name: 'Ruta' }).getByRole('heading', { level: 1 })
   await expect(encf).toHaveText(/^E31\d{10}$/)
   await expect(page.getByText('31 · Crédito fiscal')).toBeVisible()

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The emitted invoice (S5, S15; approved design "Factura emitida"): the e-NCF, "Datos del comprobante", the
-// lines and the totals the API computed. Right after "Emitir" the invoice is already in `useFacturas`, so
+// lines and the totals the API computed, and the DGII's estado (estado S1, S2, S7–S10). Right after "Emitir" the invoice is already in `useFacturas`, so
 // there is no second call; opening the link later loads it. Printing with QR comes with the provider (Phase 3).
 import {
   emittedLineRows,
@@ -8,6 +8,7 @@ import {
   factsOf,
   typeLabel,
 } from '../../facturas/invoice-emitted'
+import { invoiceStatusAlert } from '../../facturas/invoice-status-view'
 
 definePageMeta({
   title: 'Factura',
@@ -17,6 +18,12 @@ definePageMeta({
 const route = useRoute()
 const id = computed(() => String(route.params.id))
 const { factura, status, errorMessage, load } = useFacturas()
+
+// While the e-CF is "en proceso" this keeps `factura` up to date.
+const { phase, retry } = useInvoiceStatusPolling()
+const statusAlert = computed(() =>
+  factura.value ? invoiceStatusAlert(factura.value, phase.value) : null,
+)
 
 onMounted(() => void load(id.value))
 watch(id, (next) => void load(next))
@@ -98,21 +105,65 @@ const summary = computed(() =>
     <template v-else-if="factura">
       <div role="status">
         <UAlert
-          color="success"
+          v-if="statusAlert"
+          orientation="horizontal"
+          :color="statusAlert.color"
           variant="subtle"
-          icon="i-lucide-circle-check"
-          title="Factura emitida."
-          :description="`El proveedor confirmó el comprobante ${factura.encf}.`"
-        />
+          :icon="statusAlert.icon"
+          :title="statusAlert.title"
+          :ui="{
+            root: 'flex-wrap items-start',
+            wrapper: 'min-w-60',
+            icon: statusAlert.spinning
+              ? 'animate-spin motion-reduce:animate-none'
+              : '',
+            actions: 'w-full sm:w-auto',
+          }"
+        >
+          <template #description>
+            {{ statusAlert.description }}
+            <ul
+              v-if="statusAlert.messages.length"
+              class="mt-2 flex list-disc flex-col gap-1 pl-5"
+            >
+              <li v-for="message in statusAlert.messages" :key="message">
+                {{ message }}
+              </li>
+            </ul>
+          </template>
+          <template v-if="statusAlert.canRetry" #actions>
+            <UButton
+              color="info"
+              variant="outline"
+              label="Consultar de nuevo"
+              class="w-full justify-center sm:w-auto"
+              :icon="
+                statusAlert.retrying ? 'i-lucide-loader-circle' : undefined
+              "
+              :ui="{
+                leadingIcon: statusAlert.retrying
+                  ? 'animate-spin motion-reduce:animate-none'
+                  : '',
+              }"
+              :aria-disabled="statusAlert.retrying"
+              @click="retry"
+            />
+          </template>
+        </UAlert>
       </div>
 
       <div class="flex flex-wrap items-end gap-3">
         <div class="flex min-w-60 flex-1 flex-col gap-1">
           <span class="text-sm text-muted">{{ typeLabel(factura.type) }}</span>
-          <span
-            class="text-3xl font-bold tracking-wide text-highlighted tabular-nums"
-            >{{ factura.encf }}</span
+          <div
+            class="flex flex-col items-start gap-2 sm:flex-row sm:items-center"
           >
+            <span
+              class="text-3xl font-bold tracking-wide text-highlighted tabular-nums"
+              >{{ factura.encf }}</span
+            >
+            <FacturaEstadoBadge :status="factura.status" />
+          </div>
         </div>
         <UButton
           color="neutral"
