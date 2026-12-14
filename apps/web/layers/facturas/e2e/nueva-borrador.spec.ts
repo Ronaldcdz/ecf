@@ -114,7 +114,7 @@ test('emitting deletes the draft and leaves with no question (ADR 0146)', async 
   await goto('/facturas/nueva', { waitUntil: 'hydration' })
   await fillInvoice(page)
   await page.getByRole('button', { name: 'Emitir factura' }).click()
-  await expect(page.getByText('Factura emitida.')).toBeVisible()
+  await expect(page.getByRole('status').getByText('En proceso.')).toBeVisible()
 
   await goto('/facturas/nueva', { waitUntil: 'hydration' })
   await expect(page.getByRole('heading', { name: 'Líneas' })).toBeVisible()

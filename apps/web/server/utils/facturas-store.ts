@@ -44,7 +44,10 @@ export type FacturasStatusResult =
   | { status: 200; body: InvoiceStatusAnswer }
   | { status: 404; body: ErrorMessage }
 
-/** How long the mock takes to answer as the DGII would, counted from the emission (ADR 0185). */
+/**
+ * How long the mock takes to answer as the DGII would (ADR 0185). Counted from when the store saves
+ * the invoice, so a sample one with an old date also waits.
+ */
 export const MOCK_DGII_ANSWER_MS = 5000
 
 export interface FacturasStore {

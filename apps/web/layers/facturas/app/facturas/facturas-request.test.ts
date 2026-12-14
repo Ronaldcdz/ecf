@@ -173,5 +173,6 @@ describe('getInvoiceStatus', () => {
     const error = await failureOf(getInvoiceStatus('1', fetcher))
 
     expect(error.message).toBe('No pudimos consultar el estado.')
+    expect(error.cause).toBeDefined()
   })
 })

@@ -20,7 +20,8 @@ export function useInvoiceStatusPolling() {
     api: { getStatus: (id) => getInvoiceStatus(id) },
     phase,
     onAnswer(id, answer) {
-      if (factura.value?.id !== id) return
+      // "Still en proceso" changes nothing on screen, and writing it would look like a new load.
+      if (answer.status === 'en-proceso' || factura.value?.id !== id) return
       factura.value = { ...factura.value, ...answer }
     },
     onLastTryFailed() {
@@ -34,15 +35,17 @@ export function useInvoiceStatusPolling() {
     },
   })
 
-  // The id of the invoice to follow, or null. An answer that keeps it "en proceso" does not restart.
-  watch(
-    () => (factura.value?.status === 'en-proceso' ? factura.value.id : null),
-    (id) => {
-      if (id === null) polling.stop()
-      else void polling.start(id)
-    },
-    { immediate: true },
-  )
+  // Each time an "en proceso" invoice is put on screen, a new sequence starts, even with the same id.
+  // Only in the browser: the server never disposes the page's scope, so its timers would stay running.
+  if (typeof window !== 'undefined')
+    watch(
+      () => factura.value,
+      (invoice) => {
+        if (invoice?.status === 'en-proceso') void polling.start(invoice.id)
+        else polling.stop()
+      },
+      { immediate: true },
+    )
   onScopeDispose(polling.stop)
 
   return {

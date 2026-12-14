@@ -25,8 +25,9 @@ export class FacturasError extends Error {
     readonly kind: FacturasErrorKind,
     message: string,
     readonly fieldErrors?: ValidationErrors,
+    options?: ErrorOptions,
   ) {
-    super(message)
+    super(message, options)
     this.name = 'FacturasError'
   }
 }
@@ -151,11 +152,16 @@ export async function getInvoiceStatus(
       // `$fetch` retries a failed GET once on its own; here each try is one request (ADR 0184).
       retry: 0,
     })
-  } catch {
-    throw new FacturasError('unknown', STATUS_FAILED_MESSAGE)
+  } catch (error) {
+    throw new FacturasError('unknown', STATUS_FAILED_MESSAGE, undefined, {
+      cause: error,
+    })
   }
 
   const status = invoiceStatusSchema.safeParse(answer)
-  if (!status.success) throw new FacturasError('unknown', STATUS_FAILED_MESSAGE)
+  if (!status.success)
+    throw new FacturasError('unknown', STATUS_FAILED_MESSAGE, undefined, {
+      cause: status.error,
+    })
   return status.data
 }

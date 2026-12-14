@@ -2,13 +2,13 @@
 // passed in, so tests use small fakes. Same shape as `create-facturas`.
 import type { InvoiceStatusAnswer } from '@ecf/shared'
 import type { Ref } from 'vue'
-import { FacturasError } from './facturas-request'
 
 /** Growing waits before each try, 30 s in all, so the server is not flooded (ADR 0184). */
 export const STATUS_WAITS_MS = [2000, 4000, 8000, 16000] as const
 
-// idle (nothing to ask), polling (asking) and stopped (the tries ran out: "Consultar de nuevo").
-export type PollingPhase = 'idle' | 'polling' | 'stopped'
+// idle (nothing to ask), polling (asking on its own), stopped (the tries ran out: "Consultar de nuevo")
+// and retrying (asking because that button was pressed).
+export type PollingPhase = 'idle' | 'polling' | 'retrying' | 'stopped'
 
 export interface StatusPollingDependencies {
   api: { getStatus: (id: string) => Promise<InvoiceStatusAnswer> }
@@ -40,9 +40,13 @@ export function createStatusPolling({
       timer = setTimeout(resolve, ms)
     })
 
-  async function run(id: string, waits: readonly number[]): Promise<void> {
+  async function run(
+    id: string,
+    waits: readonly number[],
+    asking: 'polling' | 'retrying',
+  ): Promise<void> {
     const sequence = cancel()
-    phase.value = 'polling'
+    phase.value = asking
 
     for (const [index, wait] of waits.entries()) {
       if (wait > 0) await sleep(wait)
@@ -56,7 +60,8 @@ export function createStatusPolling({
           return
         }
       } catch (error) {
-        if (!(error instanceof FacturasError)) reportError(error)
+        // The screen stays quiet until the last try, so the cause is only seen here.
+        reportError(error)
         if (sequence !== latest) return
         if (index === waits.length - 1) onLastTryFailed()
       }
@@ -66,9 +71,13 @@ export function createStatusPolling({
   }
 
   return {
-    start: (id: string) => run(id, STATUS_WAITS_MS),
+    start: (id: string) => run(id, STATUS_WAITS_MS, 'polling'),
     /** "Consultar de nuevo": one query, at once (ADR 0195). */
-    retry: (id: string) => run(id, [0]),
+    retry(id: string): Promise<void> {
+      // The button stays on screen while it asks, so a second click must do nothing (ADR 0197).
+      if (phase.value === 'retrying') return Promise.resolve()
+      return run(id, [0], 'retrying')
+    },
     stop(): void {
       cancel()
       phase.value = 'idle'

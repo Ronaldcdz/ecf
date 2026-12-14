@@ -110,10 +110,11 @@ describe('start: the automatic query', () => {
     expect(getStatus).toHaveBeenCalledTimes(4)
     expect(onLastTryFailed).toHaveBeenCalledTimes(1)
     expect(phase.value).toBe('stopped')
-    expect(reportError).not.toHaveBeenCalled()
+    // Every failed try leaves a trace, even the silent ones.
+    expect(reportError).toHaveBeenCalledTimes(4)
   })
 
-  it('reports an unexpected error, so a bug is not hidden', async () => {
+  it('reports the error of a failed try, so its cause is not lost', async () => {
     const bug = new TypeError('bug')
     const { polling, reportError } = setup(vi.fn(() => Promise.reject(bug)))
     void polling.start('1')
@@ -170,7 +171,7 @@ describe('retry: "Consultar de nuevo" (ADR 0195)', () => {
     const { polling, getStatus, phase } = setup()
 
     void polling.retry('1')
-    expect(phase.value).toBe('polling')
+    expect(phase.value).toBe('retrying')
     await wholeSequence()
 
     expect(getStatus).toHaveBeenCalledTimes(1)
@@ -186,5 +187,15 @@ describe('retry: "Consultar de nuevo" (ADR 0195)', () => {
     await vi.advanceTimersByTimeAsync(0)
 
     expect(onLastTryFailed).toHaveBeenCalledTimes(1)
+  })
+
+  it('ignores a second click while it is asking', async () => {
+    const { polling, getStatus } = setup()
+
+    void polling.retry('1')
+    void polling.retry('1')
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(getStatus).toHaveBeenCalledTimes(1)
   })
 })

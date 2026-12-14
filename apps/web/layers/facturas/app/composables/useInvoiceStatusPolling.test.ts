@@ -21,6 +21,8 @@ beforeEach(() => {
   })
   vi.stubGlobal('useToast', () => ({ add: addToast }))
   vi.stubGlobal('$fetch', fetch)
+  // Plain Vitest has no `window`: with it, the composable behaves as in the browser.
+  vi.stubGlobal('window', {})
 })
 
 afterEach(() => {
@@ -138,5 +140,31 @@ describe('useInvoiceStatusPolling', () => {
     await vi.advanceTimersByTimeAsync(0)
 
     expect(addToast).not.toHaveBeenCalled()
+  })
+
+  it('asks nothing while the server renders the page, where there is no window', async () => {
+    vi.stubGlobal('window', undefined)
+    useFacturas().factura.value = emittedInvoice()
+
+    onScreen()
+    await vi.advanceTimersByTimeAsync(30_000)
+
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('starts again when the same invoice is shown again, still "en proceso" (S7)', async () => {
+    fetch.mockResolvedValue({ ...accepted, status: 'en-proceso' })
+    const { factura } = useFacturas()
+    factura.value = emittedInvoice()
+    const { phase } = onScreen()
+    await vi.advanceTimersByTimeAsync(30_000)
+    fetch.mockClear()
+
+    factura.value = emittedInvoice()
+    await nextTick()
+
+    expect(phase.value).toBe('polling')
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(fetch).toHaveBeenCalledTimes(4)
   })
 })
