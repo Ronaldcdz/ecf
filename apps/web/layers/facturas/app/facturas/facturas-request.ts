@@ -5,6 +5,7 @@ import {
   errorMessageSchema,
   invoiceListSchema,
   invoiceSchema,
+  invoiceStatusSchema,
   validationErrorsSchema,
 } from '@ecf/shared'
 import type {
@@ -12,6 +13,7 @@ import type {
   InvoiceInput,
   InvoiceList,
   InvoiceListQuery,
+  InvoiceStatusAnswer,
   ValidationErrors,
 } from '@ecf/shared'
 import { toRouteQuery } from './invoice-list-query'
@@ -37,6 +39,9 @@ const EMIT_FAILED = 'No pudimos emitir la factura. Inténtalo de nuevo.'
 export const LIST_FAILED_MESSAGE =
   'No pudimos cargar las facturas. Inténtalo de nuevo.'
 
+// Exported so the toast of the automatic query shows the same text (ADR 0191).
+export const STATUS_FAILED_MESSAGE = 'No pudimos consultar el estado.'
+
 // Only the part of `$fetch` this client needs, so tests can pass a fake.
 export type Fetcher = (
   url: string,
@@ -44,6 +49,7 @@ export type Fetcher = (
     method: 'GET' | 'POST'
     body?: InvoiceInput
     query?: Record<string, string | string[]>
+    retry?: number
   },
 ) => Promise<unknown>
 
@@ -131,4 +137,25 @@ export async function listFacturas(
   const list = invoiceListSchema.safeParse(answer)
   if (!list.success) throw new FacturasError('unknown', LIST_FAILED_MESSAGE)
   return list.data
+}
+
+/** What the DGII answered about one invoice (estado S5; ADR 0190). */
+export async function getInvoiceStatus(
+  id: string,
+  fetcher: Fetcher = nuxtFetcher,
+): Promise<InvoiceStatusAnswer> {
+  let answer: unknown
+  try {
+    answer = await fetcher(`/api/facturas/${encodeURIComponent(id)}/estado`, {
+      method: 'GET',
+      // `$fetch` retries a failed GET once on its own; here each try is one request (ADR 0184).
+      retry: 0,
+    })
+  } catch {
+    throw new FacturasError('unknown', STATUS_FAILED_MESSAGE)
+  }
+
+  const status = invoiceStatusSchema.safeParse(answer)
+  if (!status.success) throw new FacturasError('unknown', STATUS_FAILED_MESSAGE)
+  return status.data
 }
