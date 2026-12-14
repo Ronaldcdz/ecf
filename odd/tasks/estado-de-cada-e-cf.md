@@ -8,7 +8,7 @@ Notion story: "Estado de cada e-CF" (Fase 2 · Facturación y estados).
 
 Story criteria, verbatim from Notion:
 
-- **S1** — "Badge de estado en el listado y en el detalle". The list badge already exists; the detail one is missing (Decision 9).
+- **S1** — "Badge de estado en el listado y en el detalle". The list badge already exists; the detail one is missing (Decision 9). ADR 0192.
 - **S2** — "Motivo visible cuando hay rechazo".
 - **S3** — "Estados simulados en los mocks con la misma forma que la API real". Source of the shape: `docs/dgii/descripcion-tecnica-servicios-dgii.pdf`, "Consulta de resultado e-CF", pp. 22–25 (Decision 1). ADR 0181.
 
@@ -17,9 +17,9 @@ Design:
 - **S4** — The contract adds `mensajes: [{ codigo, valor }]` (p. 23; Decision 2) and `secuenciaUtilizada` (pp. 24–25: `true` means the e-NCF cannot be reused). `secuenciaUtilizada` is kept but not shown (Decision 6). ADRs 0182, 0186.
 - **S5** — New `GET /api/facturas/:id/estado` returns only `estado`, `mensajes` and `secuenciaUtilizada` (Decision 10). Assumption: 404 with `{ message }` for an unknown id, as `GET /api/facturas/:id`. ADR 0190.
 - **S6** — The mock always resolves "en proceso" to "aceptado" (Decision 5). Rejected and conditionally accepted sample invoices carry messages, which are invented sample data, not DGII codes. Assumption: it resolves about 5 s after the invoice is emitted. ADR 0185.
-- **S7** — While an invoice is "en proceso", the detail asks again after 2, 4, 8 and 16 s (Decisions 3, 4). It stops on a result, on leaving the screen, or after the last try; then it says the invoice is still in process and offers "Consultar de nuevo". Assumption: it starts again each time such an invoice is opened. ADRs 0183, 0184.
+- **S7** — While an invoice is "en proceso", the detail asks again after 2, 4, 8 and 16 s (Decisions 3, 4). It stops on a result, on leaving the screen, or after the last try; then it says the invoice is still in process and offers "Consultar de nuevo". Assumption: it starts again each time such an invoice is opened. ADRs 0183, 0184, 0193.
 - **S8** — A failed query counts as a try and the sequence goes on. If the last try fails, an error toast that closes by itself is shown (Decision 11, L4). ADR 0191.
-- **S9** — The detail shows the estado badge and one alert per estado, always visible; it replaces the fixed "Factura emitida." alert (Decision 9). ADR 0189.
+- **S9** — The detail shows the estado badge and one alert per estado, always visible; it replaces the fixed "Factura emitida." alert (Decision 9). ADRs 0189, 0192, 0193.
 - **S10** — The DGII messages are shown only for "rechazado" (Decision 7), and only in the detail (Decision 8). ADRs 0187, 0188.
 
 Out of scope: consumer invoices under RD$250,000 are sent to the DGII as a summary with their own flow and no "en proceso" state (`docs/dgii/informe-tecnico-e-cf-v1.0.pdf`, PDF pp. 17–18). The mock treats them like the rest; revisit when the provider is connected.
@@ -28,8 +28,8 @@ Out of scope: consumer invoices under RD$250,000 are sent to the DGII as a summa
 
 | ID | Task | Specs | Est. | Depends | Route | Status | Commit |
 |---|---|---|---|---|---|---|---|
-| T1 | Register decisions as ADRs and document the DGII source | all | 60 min | — | inline | ADRs 0181–0191 written, awaiting commit approval | |
-| T2 | Design the invoice detail states in Claude Design | S7–S10 | 60 min | T1 | inline | pending | |
+| T1 | Register decisions as ADRs and document the DGII source | all | 60 min | — | inline | done (ADRs 0181–0191; assess: medium, under budget, no review due) | 6acf3ce |
+| T2 | Design the invoice detail states in Claude Design | S7–S10 | 60 min | T1 | inline | done (boards approved; ADRs 0192–0193), awaiting commit | |
 | T3 | Status message and status response schemas in shared + tests | S4, S5 | 60 min | T1 | inline | pending | |
 | T4 | Mock status endpoint, seed messages, resolve to aceptado + tests | S3, S5, S6 | 90 min | T3 | inline | pending | |
 | T5 | Status polling composable + tests | S7, S8 | 90 min | T4 | inline | pending | |
@@ -41,3 +41,5 @@ Out of scope: consumer invoices under RD$250,000 are sent to the DGII as a summa
 - **L2** (2026-12-14, T1) — Observed: `estado.ts` cites the four states at "p. 15"; in the PDF file they are on page 16 (printed 12). Fix the citation in T3.
 - **L3** (2026-12-14, T1) — The user gave the reasons for decisions 1–9 in Spanish (10 was given earlier); ADRs 0181–0190 written. The reason for decision 11 is still missing, so ADR 0191 is pending.
 - **L4** (2026-12-14, T1) — Reason for decision 11, verbatim: "Para seguir intentanto y ya si en el último intento falla mostrarle un error tipo snack que desaparezca solo". It adds a requirement: a toast when the last try fails. S8 rewritten; ADR 0191 written.
+- **L5** (2026-12-14, T2) — UI decisions: badge next to the e-NCF ("A"); activity indicator while querying ("A"). The user asked for the mobile version ("Solo falta la versión para móvil") and approved desktop and mobile boards with their texts: "Aprovado". [Canvas](https://claude.ai/artifact/3g7JXRsoMDMz3JG8vZAunZ), `FacturaDetalle*` and `FacturaDetalleMobile*`. ADRs pending the reasons.
+- **L6** (2026-12-14, T2) — Reasons: badge in the header, "Más visible a primera vista"; activity indicator, "Se ve en tiempo real lo que pasa". ADRs 0192 and 0193 written.
