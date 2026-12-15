@@ -1,0 +1,29 @@
+{
+  "arrangement": "free",
+  "positions": {
+    "01-hoja-sobria.html": {
+      "x": 0,
+      "y": 0
+    },
+    "02-hoja-con-color.html": {
+      "x": 954,
+      "y": 20
+    },
+    "03-hoja-pagina-2.html": {
+      "x": 1865,
+      "y": 21
+    },
+    "04-modal-vista-previa.html": {
+      "x": 2756,
+      "y": 51
+    },
+    "05-factura-emitida.html": {
+      "x": 4276,
+      "y": 51
+    },
+    "06-modal-movil.html": {
+      "x": 5796,
+      "y": 51
+    }
+  }
+}

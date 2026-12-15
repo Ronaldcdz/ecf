@@ -1,0 +1,49 @@
+{
+  "title": "Vista previa de la factura",
+  "brief": "Printable invoice document laid out like the DGII printed representation (Informe §18.2), on Carta paper, shown in a fullscreen modal before emitting and on the emitted invoice page.",
+  "feature": "odd/tasks/vista-previa-de-la-factura.md",
+  "artboards": [
+    {
+      "file": "01-hoja-sobria.html",
+      "title": "Hoja A · sobria (1 de 2)",
+      "tradeoff": "Black on white, cheap to print and closest to a fiscal document; less brand presence",
+      "width": 816,
+      "height": 1056
+    },
+    {
+      "file": "02-hoja-con-color.html",
+      "title": "Hoja B · con color (1 de 2)",
+      "tradeoff": "Brand header band and diagonal watermark; uses more ink and the watermark competes with the data",
+      "width": 816,
+      "height": 1056
+    },
+    {
+      "file": "03-hoja-pagina-2.html",
+      "title": "Hoja A · página 2 de 2",
+      "tradeoff": "Full header repeated (note 41); totals and QR box only on the last sheet",
+      "width": 816,
+      "height": 1056
+    },
+    {
+      "file": "04-modal-vista-previa.html",
+      "title": "Modal de vista previa · borrador",
+      "tradeoff": "Fullscreen, sheet at real size; \"Volver a editar\" is the primary action",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "05-factura-emitida.html",
+      "title": "Factura emitida con el comprobante",
+      "tradeoff": "The sheet replaces the old data blocks; status and actions stay above it",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "06-modal-movil.html",
+      "title": "Modal de vista previa · móvil",
+      "tradeoff": "The whole sheet fits the width but its text is small; needs pinch zoom",
+      "width": 390,
+      "height": 844
+    }
+  ]
+}

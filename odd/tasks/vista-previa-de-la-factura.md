@@ -16,11 +16,11 @@ Design:
 - **S3** — One invoice document component used in two places: Nueva factura (draft, no e-NCF) and `/facturas/[id]` (emitted) (Decision 1). Resolves the note in ADR 0137.
 - **S4** — In Nueva factura, a "Vista previa" button opens the document in a fullscreen `UModal` built from the current form data; closing it returns to the form unchanged (Decision 2). Assumption: in the draft, e-NCF and sequence expiry show "Se asigna al emitir" (ADR 0055); totals use the shared calculation (ADR 0138).
 - **S5** — Issuer data comes from the session's active company, extended with the fields of `docs/dgii/informe-tecnico-e-cf-v1.0.pdf` §18.2.1.B (p. 29): nombre comercial (if any), razón social, RNC, dirección, municipio, provincia. The login response schema in `packages/shared` and the demo account carry them (Decision 3). Assumptions: sucursal is left out (the demo company has none); municipio and provincia are stored as Tabla III codes and printed as names; an old session cookie without the new fields counts as signed out.
-- **S6** — Layout follows Informe §18.2 (pp. 29–33): top right type of e-CF in words, e-NCF, sequence expiry (31 only); top left issuer and fecha de emisión; below, buyer razón social and RNC; center lines (cantidad, "E" left of the description when exempt, descripción, unidad de medida in words, precio, ITBIS, valor); totals (subtotal gravado, subtotal exento, total ITBIS, total) (Decision 5).
+- **S6** — Layout follows Informe §18.2 (pp. 29–33), plain black-on-white sheet as in `design/vista-previa-factura/01-hoja-sobria.html` (ADR 0208): top right type of e-CF in words, e-NCF, sequence expiry (31 only); top left issuer and fecha de emisión; below, buyer razón social and RNC; center lines (cantidad, "E" left of the description when exempt, descripción, unidad de medida in words, precio, ITBIS, valor); totals (subtotal gravado, subtotal exento, total ITBIS, total) (Decision 5).
 - **S7** — "Imprimir" is enabled in both places and calls `window.print()`; print styles hide the app layout and use Carta paper (`@page { size: letter }`) (Decisions 4, 6). Supersedes ADR 0149.
 - **S8** — Each printed sheet carries a not-valid mark (Decision 8): draft "BORRADOR — Sin e-NCF. No válido como comprobante fiscal."; emitted "Vista previa — No válido como comprobante fiscal hasta tener código QR."
 - **S9** — Bottom left, a 22×22 mm box at least 2 cm from the edge with "Código QR — disponible en la Fase 3", plus empty "Código de seguridad" and "Fecha de firma" (Informe §18.2.3, pp. 32–33; Decision 7).
-- **S10** — When the lines don't fit one sheet, the full header (S6 top part) repeats on every sheet (Informe p. 29, note 41) and each sheet shows "Página N de M" (Decision 9). Assumption: a fixed number of lines per sheet, set from the approved design in T2.
+- **S10** — When the lines don't fit one sheet, the full header (S6 top part) repeats on every sheet (Informe p. 29, note 41) and each sheet shows "Página N de M" (Decision 9). 10 lines per sheet; descriptions are clamped to two rows on the sheet; totals and the QR box only on the last sheet (ADR 0209).
 
 Out of scope: real QR, security code and signature date (Phase 3, provider); foreign currency (the app only issues in DOP).
 
@@ -28,8 +28,8 @@ Out of scope: real QR, security code and signature date (Phase 3, provider); for
 
 | ID | Task | Specs | Est. | Depends | Route | Status | Commit |
 |---|---|---|---|---|---|---|---|
-| T1 | Register decisions as ADRs and document the DGII source | all | 60 min | — | inline | in progress | |
-| T2 | Design the invoice document (modal, emitted page, printed sheets) in Claude Design | S3, S4, S6–S10 | 90 min | T1 | inline | pending | |
+| T1 | Register decisions as ADRs and document the DGII source | all | 60 min | — | inline | done (ADRs 0198–0206, 0149 superseded; assess: passive, structural readback, no review due) | 96cdf1a |
+| T2 | Design the invoice document (modal, emitted page, printed sheets) in Claude Design | S3, S4, S6–S10 | 90 min | T1 | inline | done (boards approved; ADRs 0207–0209; design in `design/vista-previa-factura/`) | (this commit) |
 | T3 | Issuer fields in the login schema, demo account and session + tests | S5 | 90 min | T1 | inline | pending | |
 | T4 | Invoice document model (draft or emitted + issuer → sections, words, totals) + tests | S1, S4–S6 | 90 min | T3 | inline | pending | |
 | T5 | Split lines into sheets with repeated header and page numbers + tests | S10 | 90 min | T2, T4 | inline | pending | |
@@ -40,3 +40,5 @@ Out of scope: real QR, security code and signature date (Phase 3, provider); for
 ## Log
 
 - **L1** (2026-12-15) — User request: `/hoy` with no tasks for the week. Story chosen over "Publicar demo MVP": "Vista previa de la factura". Decisions taken one at a time: 1 both places; 2 fullscreen modal; 3 extend the session's active company; 4 print enabled with a not-valid mark; 5 follow Informe §18.2; 6 Carta; 7 reserve the QR box; 8 one mark per state; 9 full header on every sheet. Plan and tasks approved: "Aprobado".
+- **L2** (2026-12-15, T2) — The Claude Design canvas (claude.ai artifact, ADR 0037) cannot be reached from this Pi session: no tool reads or edits claude.ai artifacts. User: "Crealo con gentle-design para ver cómo queda". Boards in `design/vista-previa-factura/`: 01 sheet A (plain, black on white), 02 sheet B (brand header band, diagonal watermark), 03 sheet A page 2 of 2 (repeated header, totals, QR box), 04 draft modal desktop, 05 emitted page with the document, 06 draft modal mobile. Proposal for S10: 10 lines per sheet; a stress sheet with 2-line descriptions overflows by 43 px at 12 lines, fits exactly at 11 and leaves 43 px at 10. Pending: Ronald's choice of direction and approval.
+- **L3** (2026-12-15, T2) — Boards approved: "Aprovado". Direction: "Hoja A, sobria" (board 02 kept as the rejected alternative). 10 lines per sheet and the modal, emitted page and mobile boards accepted unchanged. ADRs 0207 (design with gentle-design for this story), 0208 (plain sheet), 0209 (10 lines per sheet).
