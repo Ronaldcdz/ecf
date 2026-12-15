@@ -1,0 +1,42 @@
+# Vista previa de la factura
+
+Objective: show the invoice as a printable document laid out like the DGII printed representation (RI), before emitting (modal in Nueva factura) and after (emitted invoice page), over the mock routes.
+Branch: `feat/vista-previa-de-la-factura` · Delivery: one PR for the story (ask-on-risk) · Test runners: Vitest (`bun run test`) and Playwright (`bun run test:e2e`).
+Notion story: "Vista previa de la factura" (Fase 2 · Facturación y estados).
+
+## Specs
+
+Story criteria, verbatim from Notion:
+
+- **S1** — "Vista con datos del emisor, cliente, líneas y totales".
+- **S2** — "Lista para imprimir (el PDF con QR llega en la Fase 3)".
+
+Design:
+
+- **S3** — One invoice document component used in two places: Nueva factura (draft, no e-NCF) and `/facturas/[id]` (emitted) (Decision 1). Resolves the note in ADR 0137.
+- **S4** — In Nueva factura, a "Vista previa" button opens the document in a fullscreen `UModal` built from the current form data; closing it returns to the form unchanged (Decision 2). Assumption: in the draft, e-NCF and sequence expiry show "Se asigna al emitir" (ADR 0055); totals use the shared calculation (ADR 0138).
+- **S5** — Issuer data comes from the session's active company, extended with the fields of `docs/dgii/informe-tecnico-e-cf-v1.0.pdf` §18.2.1.B (p. 29): nombre comercial (if any), razón social, RNC, dirección, municipio, provincia. The login response schema in `packages/shared` and the demo account carry them (Decision 3). Assumptions: sucursal is left out (the demo company has none); municipio and provincia are stored as Tabla III codes and printed as names; an old session cookie without the new fields counts as signed out.
+- **S6** — Layout follows Informe §18.2 (pp. 29–33): top right type of e-CF in words, e-NCF, sequence expiry (31 only); top left issuer and fecha de emisión; below, buyer razón social and RNC; center lines (cantidad, "E" left of the description when exempt, descripción, unidad de medida in words, precio, ITBIS, valor); totals (subtotal gravado, subtotal exento, total ITBIS, total) (Decision 5).
+- **S7** — "Imprimir" is enabled in both places and calls `window.print()`; print styles hide the app layout and use Carta paper (`@page { size: letter }`) (Decisions 4, 6). Supersedes ADR 0149.
+- **S8** — Each printed sheet carries a not-valid mark (Decision 8): draft "BORRADOR — Sin e-NCF. No válido como comprobante fiscal."; emitted "Vista previa — No válido como comprobante fiscal hasta tener código QR."
+- **S9** — Bottom left, a 22×22 mm box at least 2 cm from the edge with "Código QR — disponible en la Fase 3", plus empty "Código de seguridad" and "Fecha de firma" (Informe §18.2.3, pp. 32–33; Decision 7).
+- **S10** — When the lines don't fit one sheet, the full header (S6 top part) repeats on every sheet (Informe p. 29, note 41) and each sheet shows "Página N de M" (Decision 9). Assumption: a fixed number of lines per sheet, set from the approved design in T2.
+
+Out of scope: real QR, security code and signature date (Phase 3, provider); foreign currency (the app only issues in DOP).
+
+## Tasks
+
+| ID | Task | Specs | Est. | Depends | Route | Status | Commit |
+|---|---|---|---|---|---|---|---|
+| T1 | Register decisions as ADRs and document the DGII source | all | 60 min | — | inline | in progress | |
+| T2 | Design the invoice document (modal, emitted page, printed sheets) in Claude Design | S3, S4, S6–S10 | 90 min | T1 | inline | pending | |
+| T3 | Issuer fields in the login schema, demo account and session + tests | S5 | 90 min | T1 | inline | pending | |
+| T4 | Invoice document model (draft or emitted + issuer → sections, words, totals) + tests | S1, S4–S6 | 90 min | T3 | inline | pending | |
+| T5 | Split lines into sheets with repeated header and page numbers + tests | S10 | 90 min | T2, T4 | inline | pending | |
+| T6 | Invoice document component and print styles (Carta, mark, QR box) | S1, S2, S6–S10 | 120 min | T5 | inline | pending | |
+| T7 | "Vista previa" modal in Nueva factura + E2E | S3, S4, S7 | 90 min | T6 | inline | pending | |
+| T8 | Emitted page uses the document; "Imprimir" enabled + E2E | S3, S7, S8 | 90 min | T6 | inline | pending | |
+
+## Log
+
+- **L1** (2026-12-15) — User request: `/hoy` with no tasks for the week. Story chosen over "Publicar demo MVP": "Vista previa de la factura". Decisions taken one at a time: 1 both places; 2 fullscreen modal; 3 extend the session's active company; 4 print enabled with a not-valid mark; 5 follow Informe §18.2; 6 Carta; 7 reserve the QR box; 8 one mark per state; 9 full header on every sheet. Plan and tasks approved: "Aprobado".
