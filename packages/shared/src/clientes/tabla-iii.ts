@@ -242,3 +242,13 @@ export function municipalityBelongsTo(
     municipalityCode.startsWith(provincePrefix(provinceCode))
   )
 }
+
+/** The name of a province code of Tabla III, or undefined when the code is not a province. */
+export function provinceNameOf(code: string): string | undefined {
+  return PROVINCES.find((province) => province.code === code)?.name
+}
+
+/** The name of a municipality code of Tabla III, or undefined when the code is not a municipality. */
+export function municipalityNameOf(code: string): string | undefined {
+  return MUNICIPALITIES.find((municipality) => municipality.code === code)?.name
+}

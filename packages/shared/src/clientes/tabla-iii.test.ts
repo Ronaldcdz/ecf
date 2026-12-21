@@ -6,6 +6,8 @@ import {
   isProvinceCode,
   municipalitiesOf,
   municipalityBelongsTo,
+  municipalityNameOf,
+  provinceNameOf,
 } from './tabla-iii'
 
 // Source of every expectation below: DGII "Formato e-CF v1.0", Tabla III
@@ -120,5 +122,21 @@ describe('municipalityBelongsTo', () => {
   it('is false when either code does not exist', () => {
     expect(municipalityBelongsTo('320000', '329900')).toBe(false)
     expect(municipalityBelongsTo('990000', '990100')).toBe(false)
+  })
+})
+
+describe('provinceNameOf and municipalityNameOf', () => {
+  it('give the name of a province and of a municipality code (Tabla III)', () => {
+    expect(provinceNameOf('010000')).toBe('Distrito Nacional')
+    expect(provinceNameOf('320000')).toBe('Santo Domingo')
+    expect(municipalityNameOf('010100')).toBe('Santo Domingo de Guzmán')
+  })
+
+  it('return undefined for a code that is not in the table, or from the other level', () => {
+    expect(provinceNameOf('999999')).toBeUndefined()
+    expect(provinceNameOf('010100')).toBeUndefined()
+    expect(provinceNameOf('')).toBeUndefined()
+    expect(municipalityNameOf('010000')).toBeUndefined()
+    expect(municipalityNameOf('abc')).toBeUndefined()
   })
 })
