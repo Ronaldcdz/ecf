@@ -175,12 +175,13 @@ export function createFacturasStore(deps: FacturasStoreDeps): FacturasStore {
     // as one transaction would do in the real API (ADR 0144).
     const lines = data.lines.map((line) => {
       if (!line.saveToCatalog) return line
-      const { name, itemType, unitPrice, itbisRate } = line
+      const { name, itemType, unitPrice, itbisRate, unitOfMeasure } = line
       const saved = deps.servicios.create({
         name,
         itemType,
         unitPrice,
         itbisRate,
+        unitOfMeasure,
       })
       // The line already passed the same service rules, so this cannot happen.
       if (saved.status !== 201)

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { ITEM_TYPES } from '../servicios/servicio'
+import { isUnitOfMeasureCode } from '../servicios/tabla-iv'
 import { INVOICE_LINES_MAX } from './factura'
 
 // The "Nueva factura" draft as the browser keeps it in `localStorage` (S12; ADRs 0147, 0150). It stores the
@@ -25,6 +26,12 @@ export const invoiceDraftSchema = z.object({
         serviceId: z.string().nullable(),
         name: z.string(),
         itemType: z.enum(ITEM_TYPES),
+        // Drafts saved before ADR 0210 have no unit; a code outside Tabla IV also loads as none.
+        unitOfMeasure: z
+          .number()
+          .refine(isUnitOfMeasureCode)
+          .nullable()
+          .catch(null),
         quantityText: z.string(),
         priceText: z.string(),
         // A line with no rate chosen yet is saved without it (JSON drops undefined).

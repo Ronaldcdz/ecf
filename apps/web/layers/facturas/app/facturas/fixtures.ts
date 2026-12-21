@@ -48,6 +48,7 @@ export function emittedInvoice(overrides: Partial<Invoice> = {}): Invoice {
         serviceId: null,
         name: 'Soporte técnico por hora',
         itemType: 'servicio',
+        unitOfMeasure: 43,
         unitPrice: 4000,
         quantity: 1.5,
         itbisRate: 1,

@@ -65,7 +65,10 @@ export function readDraft(
   const { lines, ...rest } = draft.data
   return {
     ...rest,
-    lines: lines.map((line) => ({ ...line, itbisRate: line.itbisRate })),
+    lines: lines.map((line) => ({
+      ...line,
+      itbisRate: line.itbisRate,
+    })),
   }
 }
 

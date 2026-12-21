@@ -51,6 +51,7 @@ describe('emptyLine: "Agregar línea"', () => {
       quantityText: '1',
       priceText: '',
       itbisRate: undefined,
+      unitOfMeasure: null,
       discountType: 'percent',
       discountText: '',
       saveToCatalog: false,
@@ -73,6 +74,16 @@ describe('lineFromServicio: choosing a catalog service fills the line (ADR 0048)
       quantityText: '3',
       saveToCatalog: false,
     })
+  })
+
+  it('copies the service unit of measure (ADR 0210), and null when the service has none', () => {
+    expect(lineFromServicio(line(), SERVICIO).unitOfMeasure).toBe(19)
+    expect(
+      lineFromServicio(line({ unitOfMeasure: 43 }), {
+        ...SERVICIO,
+        unitOfMeasure: null,
+      }).unitOfMeasure,
+    ).toBeNull()
   })
 })
 
@@ -98,10 +109,17 @@ describe('toInvoiceLines: the lines the schema validates', () => {
         unitPrice: 4000,
         quantity: 1.5,
         itbisRate: 1,
+        unitOfMeasure: null,
         discount: null,
         saveToCatalog: false,
       },
     ])
+  })
+
+  it('sends the unit of a catalog line, and null for a line typed by hand (ADR 0210)', () => {
+    const fromCatalog = lineFromServicio(line(), SERVICIO)
+    expect(toInvoiceLines([fromCatalog], false)[0]?.unitOfMeasure).toBe(19)
+    expect(toInvoiceLines([line()], false)[0]?.unitOfMeasure).toBeNull()
   })
 
   it('sends the discount only while "Aplicar descuentos" is on', () => {
