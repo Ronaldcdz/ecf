@@ -15,7 +15,15 @@ export const DEMO_ACCOUNT = {
 
 export const DEMO_SESSION: LoginResponse = {
   user: { name: 'Ana Pérez' },
-  company: { name: 'Comercial Ejemplo SRL' },
+  // Issuer data of the demo company (S5): Distrito Nacional / Santo Domingo de Guzmán in Tabla III.
+  company: {
+    name: 'Comercial Ejemplo SRL',
+    tradeName: 'Comercial Ejemplo',
+    rnc: '131234567',
+    address: 'Av. Winston Churchill 1099',
+    municipality: '010100',
+    province: '010000',
+  },
 }
 
 export function authenticateDemo(data: LoginData): LoginResponse | null {

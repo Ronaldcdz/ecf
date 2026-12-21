@@ -6,9 +6,17 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useSessionStore } from './session'
 
+const company = {
+  name: 'Comercial Ejemplo SRL',
+  tradeName: 'Comercial Ejemplo',
+  rnc: '131234567',
+  address: 'Av. Winston Churchill 1099',
+  municipality: '010100',
+  province: '010000',
+}
 const session = {
   user: { name: 'Ana Pérez' },
-  company: { name: 'Comercial Ejemplo SRL' },
+  company,
   email: 'demo@facturard.do',
 }
 
@@ -35,7 +43,7 @@ describe('useSessionStore', () => {
       name: 'Ana Pérez',
       email: 'demo@facturard.do',
     })
-    expect(store.activeCompany).toEqual({ name: 'Comercial Ejemplo SRL' })
+    expect(store.activeCompany).toEqual(company)
     expect(store.isSignedIn).toBe(true)
   })
 
