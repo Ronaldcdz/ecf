@@ -1,5 +1,5 @@
 import { ESLint } from 'eslint'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 // Executable spec for S3 (ADR 0036): components only use semantic token classes.
 // It lints a fake component with the real apps/web ESLint config.
@@ -18,6 +18,9 @@ async function tailwindErrors(classes: string): Promise<string[]> {
 }
 
 describe('Tailwind classes in components (S3, ADR 0036)', () => {
+  // The first lint also loads the ESLint config: seconds on a busy machine, so it has its own limit.
+  beforeAll(() => tailwindErrors('p-4'), 60_000)
+
   it.each([
     'text-primary',
     'bg-default',
