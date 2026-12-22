@@ -1,0 +1,52 @@
+# Publicar demo MVP
+
+Objective: publish the frontend MVP at `https://ecf-rd.vercel.app`, with CI, README and Lighthouse green.
+Branch: `feat/publicar-demo-mvp` · Delivery: one PR for the story · Test runners: Vitest (`bun run test`) and Playwright (`bun run test:e2e`).
+Notion story: "Publicar demo MVP: deploy, README, GIF y diagrama" (Fase 2 · Facturación y estados).
+
+## Specs
+
+Story criteria, verbatim from Notion:
+
+- **S1** — "Deploy en Vercel con botón de demo". Automatic from GitHub: `main` publishes and each PR gets a preview URL (Decision 8, ADR 0222); the URL is `ecf-rd.vercel.app` (Decision 9, ADR 0223). The demo button already exists and only fills the form (ADR 0070).
+- **S2** — "README con GIF, diagrama, decisiones técnicas y sección de uso de IA".
+- **S3** — "Lighthouse y tests en verde".
+- **S4** — "Actualizar CV y LinkedIn con el enlace". Ronald does this one.
+
+Design:
+
+- **S5** — Data stays in the server's memory; the 25 seed invoices get fixed ids, so their links survive a restart (Decision 1, ADR 0215). Ids of emitted invoices stay random.
+- **S6** — A notice in the login only (Decision 2, ADR 0216): "Demo con datos simulados. Lo que crees puede borrarse y otros visitantes pueden verlo. No uses datos reales."
+- **S7** — GitHub Actions: lint, typecheck and test on every push; Chromium E2E on every PR (Decision 3, ADR 0217). Firefox and WebKit stay local.
+- **S8** — Lighthouse 90 or more in the four categories, mobile and desktop, for login, Facturas and Nueva factura; measured by hand on the published URL, with the report saved (Decision 4, ADR 0218). If mobile performance stays below 90, bring the data to Ronald.
+- **S9** — `README.md` in Spanish and `README.en.md` in English, linked to each other (Decision 6, ADR 0220). Brief AI section: Ronald decides, Claude Code writes the code, link to ADR 0002 (Decision 5, ADR 0219).
+- **S10** — One 20–25 s GIF recorded with a Playwright script: demo account → invoice 31 → preview → emit → "Aceptado" (Decision 7, ADR 0221).
+
+Assumptions: the README diagram is `docs/arquitectura/contenedores.png`; the README highlights 5 or 6 ADRs.
+
+Out of scope: Redis, custom domain, real API, Lighthouse in CI.
+
+## Tasks
+
+| ID | Task | Specs | Est. | Depends | Route | Status | Commit |
+|---|---|---|---|---|---|---|---|
+| T1 | Register decisions as ADRs (0215–0223) | all | 25 min | — | inline | in progress | |
+| T2 | Fixed ids for the seed invoices + tests | S5 | 15 min | T1 | inline | pending | |
+| T3 | GitHub Actions workflow: checks on push, Chromium E2E on PR | S3, S7 | 30 min | T1 | inline | pending | |
+| T4 | Design the demo notice in the login | S6 | 15 min | T1 | inline | pending | |
+| T5 | Demo notice in the login + E2E | S6 | 25 min | T4 | inline | pending | |
+| T6 | Connect Vercel and check the demo flow on the PR preview | S1, S3 | 40 min | T2, T3, T5 | inline + Ronald | pending | |
+| T7 | Lighthouse on the three pages and fixes | S3, S8 | 60 min | T6 | inline | pending | |
+| T8 | Record the demo GIF with a Playwright script | S10 | 40 min | T5 | inline | pending | |
+| T9 | README in Spanish and English | S2, S9 | 40 min | T7, T8 | inline | pending | |
+| T10 | Publish: merge, check production and final Lighthouse | S1, S3, S4 | 30 min | T9 | inline + Ronald | pending | |
+
+Notes for T6, T7 and T10:
+
+- Connecting the repo deploys `main` at once, without the notice: the URL is not shared until T10.
+- Vercel preview URLs are marked `noindex`, so the SEO score only counts on production (T10).
+
+## Log
+
+- **L1** (2026-12-22) — User request: `/hoy` with no tasks for the week. Story chosen: "Publicar demo MVP: deploy, README, GIF y diagrama"; PR #10 merged first (ec9fb3b). Decisions taken one at a time: 1 memory with fixed seed ids; 2 notice in the login only; 3 Chromium E2E on each PR; 4 Lighthouse 90+ on three pages, mobile and desktop; 5 brief AI section; 6 "Español con una versión en inglés"; 7 one GIF, from creating the invoice to "Aceptado"; 8 automatic deploy from GitHub; 9 `ecf-rd.vercel.app` (Claude recommended `facturard-demo`). Plan and tasks approved: "Aprobado, empieza por T1". Estimates were lowered from Notion data: 63 finished tasks, 5,525 min estimated, 2,814 min real.
+- **L2** (2026-12-22) — Checked before planning: `nuxt build` finishes locally; `facturard.vercel.app` is taken, `ecf-rd.vercel.app` answered 404 (Vercel confirms it when the project is created).
