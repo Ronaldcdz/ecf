@@ -146,6 +146,29 @@ describe('Nuxt UI configuration', () => {
   it('uses Work Sans as the sans-serif font (ADR 0019)', () => {
     expect(cssBlock('@theme static')).toMatch(/--font-sans:\s*'Work Sans'/)
   })
+
+  // The printed invoice is black on white in both modes (ADR 0208). Nuxt UI's `.light` class brings back
+  // its own light shades inside a dark page; `.light` in main.css must bring back ours too.
+  it('sets again in .light every color of :root, with the same light shade', () => {
+    const declaration = /(--ui-[a-z-]+):\s*([^;]+);/g
+    const colors = (block: string) =>
+      [...cssBlock(block).matchAll(declaration)]
+        .filter((match) => match[1] !== '--ui-radius')
+        .map((match) => `${match[1]}: ${match[2]}`)
+    expect(colors('.light')).toEqual(colors(':root'))
+  })
+})
+
+describe('printed sheet type sizes (ADR 0208, board 01)', () => {
+  // Board 01 fits 10 lines per sheet (ADR 0209) with these sizes, below the app's text-xs (12px).
+  it.each([
+    ['--text-sheet-2xs', '0.5625rem'], // 9px: QR box
+    ['--text-sheet-xs', '0.625rem'], // 10px: labels, column heads, footer
+    ['--text-sheet-sm', '0.6875rem'], // 11px: body of the sheet
+    ['--text-sheet-md', '0.8125rem'], // 13px: type of e-CF
+  ])('declares %s as %s', (token, size) => {
+    expect(cssBlock('@theme static')).toContain(`${token}: ${size};`)
+  })
 })
 
 /**

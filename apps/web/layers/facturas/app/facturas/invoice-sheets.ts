@@ -21,12 +21,17 @@ export interface DocumentSheet {
   totals: DocumentTotals | null
   /** The last sheet also shows the QR box (S9). */
   isLast: boolean
+  /** "Continúa en la página N" under the lines of every sheet but the last (board 01); null on the last. */
+  continuesText: string | null
+  /** Issuer razón social and RNC, at the foot of every sheet (board 01). */
+  footerText: string
 }
 
 /** A document with no lines still prints one sheet, with its totals. */
 export function paginateDocument(document: InvoiceDocument): DocumentSheet[] {
   const { lines, totals, ...header } = document
   const count = Math.max(1, Math.ceil(lines.length / LINES_PER_SHEET))
+  const footerText = `${header.issuer.legalName} · RNC ${header.issuer.rnc}`
 
   return Array.from({ length: count }, (_, index) => {
     const isLast = index === count - 1
@@ -39,6 +44,8 @@ export function paginateDocument(document: InvoiceDocument): DocumentSheet[] {
       ),
       totals: isLast ? totals : null,
       isLast,
+      continuesText: isLast ? null : `Continúa en la página ${index + 2}`,
+      footerText,
     }
   })
 }

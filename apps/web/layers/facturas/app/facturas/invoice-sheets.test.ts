@@ -116,3 +116,26 @@ describe('paginateDocument: totals and QR box only on the last sheet (ADR 0204)'
     expect(sheet?.totals).toEqual(source.totals)
   })
 })
+
+describe('paginateDocument: what continues on the next sheet (board 01)', () => {
+  it('says on which page the lines continue, except on the last sheet', () => {
+    expect(
+      paginateDocument(documentWith(25)).map((sheet) => sheet.continuesText),
+    ).toEqual(['Continúa en la página 2', 'Continúa en la página 3', null])
+  })
+
+  it('has no "continúa" text on a one-sheet document', () => {
+    expect(paginateDocument(documentWith(10))[0]?.continuesText).toBeNull()
+  })
+})
+
+describe('paginateDocument: the footer (board 01)', () => {
+  it('prints the issuer razón social and RNC at the foot of every sheet', () => {
+    expect(
+      paginateDocument(documentWith(15)).map((sheet) => sheet.footerText),
+    ).toEqual([
+      'Comercial Ejemplo SRL · RNC 1-31-23456-7',
+      'Comercial Ejemplo SRL · RNC 1-31-23456-7',
+    ])
+  })
+})

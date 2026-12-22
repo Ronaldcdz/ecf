@@ -10,6 +10,13 @@
   /* Typography (ADR 0019) */
   --font-sans: 'Work Sans', ui-sans-serif, system-ui, sans-serif;
 
+  /* Printed invoice sheet (ADR 0208, board 01): below text-xs, so 10 lines fit a sheet (ADR 0209) */
+  --text-sheet-2xs: 0.5625rem;
+  --text-sheet-xs: 0.625rem;
+  --text-sheet-sm: 0.6875rem;
+  --text-sheet-sm--line-height: 1.45;
+  --text-sheet-md: 0.8125rem;
+
   /* Brand palettes (ADR 0018, 0028) */
   --color-brand-blue-50: #f2f6f8;
   --color-brand-blue-100: #e0eaf0;
@@ -54,6 +61,22 @@
   --ui-text-muted: var(--ui-color-neutral-600); /* ADR 0026 */
   --ui-text-dimmed: var(--ui-color-neutral-600); /* ADR 0033: placeholders */
   --ui-success: var(--ui-color-success-700); /* ADR 0032 */
+  --ui-warning: var(--ui-color-warning-700);
+  --ui-info: var(--ui-color-info-700);
+  --ui-error: var(--ui-color-error-700);
+}
+
+/*
+ * Light shades inside a dark page, for what stays black on white such as the printed invoice
+ * (ADR 0208). Nuxt UI's `.light` brings back its own shades; this block brings back ours.
+ * Same colors as `:root` (theme.test.ts checks it).
+ */
+.light {
+  --ui-primary: var(--ui-color-primary-600);
+  --ui-secondary: var(--ui-color-secondary-950);
+  --ui-text-muted: var(--ui-color-neutral-600);
+  --ui-text-dimmed: var(--ui-color-neutral-600);
+  --ui-success: var(--ui-color-success-700);
   --ui-warning: var(--ui-color-warning-700);
   --ui-info: var(--ui-color-info-700);
   --ui-error: var(--ui-color-error-700);
