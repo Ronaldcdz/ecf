@@ -35,7 +35,7 @@ Out of scope: real QR, security code and signature date (Phase 3, provider); for
 | T5 | Split lines into sheets with repeated header and page numbers + tests | S10 | 90 min | T2, T4 | inline | done (lint, typecheck, 1,030 unit tests green; Risk: none) | bb0f6f7 |
 | T6 | Invoice document component and print styles (Carta, mark, QR box) | S1, S2, S6–S10 | 120 min | T5 | inline + 1 read-only visual check worker after the context backstop | done (lint, typecheck, 1,041 unit tests green; Chromium PDF 2 pages for 13 lines and 1 for a draft, Letter, layout hidden, white in dark mode; Risk: none) | 80c54f4 |
 | T7 | "Vista previa" modal in Nueva factura + E2E | S3, S4, S7 | 90 min | T6 | 1 writer (context backstop), then inline (notice, checks) | done (lint, typecheck, 1,050 unit tests green; E2E nueva-* on Chromium and Firefox 61 passed, 1 failed (Firefox timeout that also fails without T7, see L10); PDF with the modal open: 2 Carta pages for 13 lines; Risk: none) | 5be274a |
-| T8 | Emitted page uses the document; "Imprimir" enabled + E2E | S3, S7, S8 | 90 min | T6 | inline | done (lint, typecheck, 1,047 unit tests and the 136 facturas E2E (Chromium, Firefox) green; PDF: 2 Carta pages for 13 lines; Risk: none) | (this commit) |
+| T8 | Emitted page uses the document; "Imprimir" enabled + E2E | S3, S7, S8 | 90 min | T6 | inline | done (lint, typecheck, 1,047 unit tests and the 136 facturas E2E (Chromium, Firefox) green; PDF: 2 Carta pages for 13 lines; Risk: none) | a490b17 |
 
 ## Log
 
@@ -52,3 +52,4 @@ Out of scope: real QR, security code and signature date (Phase 3, provider); for
 - **L11** (2026-12-22) — Ronald approved the T7 commit and a 60 s per-test limit for the Firefox E2E, in its own commit (ADR 0213). Full `nueva-*` run with it: 62 passed; slowest Firefox test 49.6 s.
 - **L12** (2026-12-22, T8) — User: "Sigue". Board 05 drops data the sheet does not carry (payment type and due date, income type, ITBIS by rate); asked what to do, the user chose "Hoja + pago e ingreso arriba (recomendada)" (ADR 0214).
 - **L13** (2026-12-22, T8) — Implementation notes. `FacturaVisor` (the scaled viewer) was extracted from the T7 modal and is shared with the emitted page. The page follows board 05: the estado alert moved below the e-NCF; the "31 · Crédito fiscal" label, the data and lines cards and the "Imprimir" notice are gone. A 32 with no client no longer reads "Consumidor final": the sheet has no buyer block. Removed with their tests, now unused: `factsOf`, `typeLabel`, `emittedLineRows`, `emittedSummary`. WebKit and a real print dialog not run.
+- **L14** (2026-12-22) — Ronald approved the T8 commit, one PR for the whole branch ("Un solo PR") and marking the story Realizada. Comprobación questions P45–P48 created in Notion.
