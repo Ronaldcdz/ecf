@@ -42,18 +42,16 @@ test.describe('login page', () => {
   test('warns that the demo data is simulated, above the demo button', async ({
     page,
   }) => {
-    const notice = page.getByText('Demo con datos simulados')
-    await expect(notice).toBeVisible()
-    await expect(
-      page.getByText(
-        'Lo que crees puede borrarse y otros visitantes pueden verlo. No uses datos reales.',
-      ),
-    ).toBeVisible()
-    const [noticeBox, buttonBox] = [
-      await notice.boundingBox(),
-      await demoButton(page).boundingBox(),
-    ]
-    expect(noticeBox!.y).toBeLessThan(buttonBox!.y)
+    const title = page.getByText('Demo con datos simulados', { exact: true })
+    const body = page.getByText(
+      'Lo que crees puede borrarse y otros visitantes pueden verlo. No uses datos reales.',
+      { exact: true },
+    )
+    await expect(title).toBeVisible()
+    await expect(body).toBeVisible()
+    const bodyBox = await body.boundingBox()
+    const buttonBox = await demoButton(page).boundingBox()
+    expect(bodyBox!.y + bodyBox!.height).toBeLessThanOrEqual(buttonBox!.y)
   })
 
   test('an empty form shows an error under each field (S2)', async ({

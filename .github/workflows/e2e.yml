@@ -31,7 +31,8 @@ jobs:
         working-directory: apps/web
       - run: bun run test:e2e --project=chromium
         working-directory: apps/web
-        # Shorter than the job's limit: the step fails instead of the job being cancelled, so the traces are kept.
+        # Shorter than the job's limit: the step fails instead of the job being cancelled, so the traces of
+        # the tests that already failed are uploaded. The test that hangs leaves no trace.
         timeout-minutes: 35
       # The trace of a failed test: open it with `bunx playwright show-trace <file>`.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
