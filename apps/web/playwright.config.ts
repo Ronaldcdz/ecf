@@ -75,7 +75,12 @@ export default defineConfig<ConfigOptions>({
   webServer: runsWebkit(process.argv) ? webkitServer : undefined,
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    // 60 s per test (ADR 0213): its first tests take 25-50 s against the dev server, past the default 30 s.
+    {
+      name: 'firefox',
+      timeout: 60_000,
+      use: { ...devices['Desktop Firefox'] },
+    },
     {
       name: 'webkit',
       use: {
