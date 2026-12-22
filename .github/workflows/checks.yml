@@ -6,10 +6,11 @@ on: push
 permissions:
   contents: read
 
-# A new push to the same branch cancels the run of the previous one; on main every commit is checked.
+# A new push to the same branch cancels the run of the previous one. On main each push has its own
+# group: in a shared one, GitHub also cancels the runs that are waiting.
 concurrency:
-  group: checks-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: checks-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   checks:
