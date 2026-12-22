@@ -33,8 +33,8 @@ Out of scope: Redis, custom domain, real API, Lighthouse in CI.
 | T1 | Register decisions as ADRs (0215–0223) | all | 25 min | — | inline | done | 42007fb |
 | T2 | Fixed ids for the seed invoices + tests | S5 | 15 min | T1 | inline | done | 1af2ddc |
 | T3 | GitHub Actions workflow: checks on push, Chromium E2E on PR | S3, S7 | 30 min | T1 | inline | done | 4c0f7bd |
-| T4 | Design the demo notice in the login | S6 | 15 min | T1 | inline | in progress | |
-| T5 | Demo notice in the login + E2E | S6 | 25 min | T4 | inline | pending | |
+| T4 | Design the demo notice in the login | S6 | 15 min | T1 | inline | done | |
+| T5 | Demo notice in the login + E2E | S6 | 25 min | T4 | inline | in progress | |
 | T6 | Connect Vercel and check the demo flow on the PR preview | S1, S3 | 40 min | T2, T3, T5 | inline + Ronald | pending | |
 | T7 | Lighthouse on the three pages and fixes | S3, S8 | 60 min | T6 | inline | pending | |
 | T8 | Record the demo GIF with a Playwright script | S10 | 40 min | T5 | inline | pending | |
@@ -53,3 +53,4 @@ Notes for T6, T7 and T10:
 - **L3** (2026-12-22) — T2: two new tests seen red, then green. lint, typecheck, 1,049 unit tests and the 68 Facturas E2E in Chromium pass. A sample invoice's id is its position in `ROWS`, so new rows go at the end.
 - **L4** (2026-12-22) — T3: `actionlint` finds no errors. The workflow commands pass in a clean clone with `TZ=UTC CI=true`: frozen install, lint, typecheck, 1,049 unit tests and the 200 Chromium E2E (9.6 min). Not run on GitHub yet: that needs the first push (T6).
 - **L5** (2026-12-22) — T3 review: approved, no blockers, by the native review and an independent check. Two notes fixed in a follow-up commit: on `main` each push has its own concurrency group, and the E2E step has a shorter limit than the job so a hung run keeps its traces. Still to check on GitHub in T6: the real E2E duration.
+- **L6** (2026-12-22) — T4: boards in `design/aviso-demo-login/`, local also for the next stories (ADR 0224). Ronald chose A, `01-alerta.html` (phone `03-alerta-movil.html`, light mode `04-alerta-claro.html`); `02-texto.html` is the alternative. The alert is neutral with a yellow icon: yellow text on its own tint gives about 3.5:1 in light mode, below AA. The "Vista previa" modal already uses that yellow alert (title about 4.1:1, calculated): measure and fix it in T7.
