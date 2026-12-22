@@ -2,6 +2,7 @@
  * The rules of the mock /api/facturas routes (odd/tasks/crear-factura-31-32.md S11, S14; ADRs 0055, 0144).
  * Every test builds its own stores, so none of them sees another one's changes.
  */
+import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   invoiceListSchema,
@@ -287,6 +288,7 @@ function seeded(
   status: InvoiceStatus = 'aceptado',
 ): FacturaSeed {
   return {
+    id: randomUUID(),
     input: invoice({ issueDate, ...overrides }) as FacturaSeed['input'],
     status,
   }
@@ -300,6 +302,20 @@ describe('the seed (S14; ADR 0173)', () => {
     const list = facturas.list({}).body
     expect(list.totalUnfiltered).toBe(25)
     expect(invoiceListSchema.safeParse(list).success).toBe(true)
+  })
+
+  // Two servers (or one before and after a restart) answer the same link (ADR 0215).
+  it('a sample invoice opens with the same id in every store; an emitted one gets a new id', () => {
+    const [sample] = facturasSeed('2026-12-04')
+    const before = freshStores(facturasSeed('2026-12-04')).facturas
+    const after = freshStores(facturasSeed('2026-12-04')).facturas
+    const opened = before.get(sample!.id)
+    expect(opened.status).toBe(200)
+    expect(after.get(sample!.id)).toEqual(opened)
+
+    const created = before.create(invoice())
+    if (created.status !== 201) throw new Error('expected 201')
+    expect(after.get(created.body.id).status).toBe(404)
   })
 
   it('keeps the estado of each sample invoice', () => {

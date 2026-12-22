@@ -3,10 +3,17 @@ import { SEED_CLIENTES } from './clientes-seed'
 
 /** One sample invoice: what "Nueva factura" would send, plus the estado the DGII gave it. */
 export interface FacturaSeed {
+  /** Fixed, so a link to a sample invoice still works after the server restarts (ADR 0215). */
+  id: string
   input: InvoiceInput
   status: InvoiceStatus
   /** The DGII's reasons; none by default. */
   messages?: DgiiMessage[]
+}
+
+// Same pattern as the sample clients: 1 for the first row, 25 for the last one.
+function sampleId(n: number): string {
+  return `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 }
 
 /** The YYYY-MM-DD date `days` days before `date`. Computed in UTC, so no time zone shifts the day. */
@@ -37,6 +44,7 @@ const LINES = {
 type LineKey = keyof typeof LINES
 
 // [days before today, e-CF type, client (index in SEED_CLIENTES) or null, estado, line, quantity].
+// The position in this list is the invoice's id: add new rows at the end.
 // The days spread from today to a year ago, so every date shortcut finds invoices (S7):
 // today, this week, this month and, whatever the day, the previous month.
 // The newest invoices are still "en proceso"; older ones already have the DGII's answer (ADR 0172).
@@ -96,7 +104,8 @@ const SAMPLE_MESSAGES: Partial<Record<InvoiceStatus, readonly DgiiMessage[]>> =
  * All data is invented; the clients are the mock's sample clients.
  */
 export function facturasSeed(today: string): FacturaSeed[] {
-  return ROWS.map(([days, type, cliente, status, lineKey, quantity]) => ({
+  return ROWS.map(([days, type, cliente, status, lineKey, quantity], i) => ({
+    id: sampleId(i + 1),
     input: {
       type,
       issueDate: daysBefore(today, days),

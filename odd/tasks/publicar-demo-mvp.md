@@ -30,8 +30,8 @@ Out of scope: Redis, custom domain, real API, Lighthouse in CI.
 
 | ID | Task | Specs | Est. | Depends | Route | Status | Commit |
 |---|---|---|---|---|---|---|---|
-| T1 | Register decisions as ADRs (0215–0223) | all | 25 min | — | inline | in progress | |
-| T2 | Fixed ids for the seed invoices + tests | S5 | 15 min | T1 | inline | pending | |
+| T1 | Register decisions as ADRs (0215–0223) | all | 25 min | — | inline | done | 42007fb |
+| T2 | Fixed ids for the seed invoices + tests | S5 | 15 min | T1 | inline | done | |
 | T3 | GitHub Actions workflow: checks on push, Chromium E2E on PR | S3, S7 | 30 min | T1 | inline | pending | |
 | T4 | Design the demo notice in the login | S6 | 15 min | T1 | inline | pending | |
 | T5 | Demo notice in the login + E2E | S6 | 25 min | T4 | inline | pending | |
@@ -50,3 +50,4 @@ Notes for T6, T7 and T10:
 
 - **L1** (2026-12-22) — User request: `/hoy` with no tasks for the week. Story chosen: "Publicar demo MVP: deploy, README, GIF y diagrama"; PR #10 merged first (ec9fb3b). Decisions taken one at a time: 1 memory with fixed seed ids; 2 notice in the login only; 3 Chromium E2E on each PR; 4 Lighthouse 90+ on three pages, mobile and desktop; 5 brief AI section; 6 "Español con una versión en inglés"; 7 one GIF, from creating the invoice to "Aceptado"; 8 automatic deploy from GitHub; 9 `ecf-rd.vercel.app` (Claude recommended `facturard-demo`). Plan and tasks approved: "Aprobado, empieza por T1". Estimates were lowered from Notion data: 63 finished tasks, 5,525 min estimated, 2,814 min real.
 - **L2** (2026-12-22) — Checked before planning: `nuxt build` finishes locally; `facturard.vercel.app` is taken, `ecf-rd.vercel.app` answered 404 (Vercel confirms it when the project is created).
+- **L3** (2026-12-22) — T2: two new tests seen red, then green. lint, typecheck, 1,049 unit tests and the 68 Facturas E2E in Chromium pass. A sample invoice's id is its position in `ROWS`, so new rows go at the end.

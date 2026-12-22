@@ -148,10 +148,12 @@ export function createFacturasStore(deps: FacturasStoreDeps): FacturasStore {
   type CreateResult = FacturasCreateResult
 
   // Validates the body and, when it is valid, saves the invoice with the given estado.
+  // Only the seed gives an id (ADR 0215); a typed invoice gets a random one.
   function emit(
     body: unknown,
     status: InvoiceStatus,
     messages: DgiiMessage[] = [],
+    id: string = randomUUID(),
   ): CreateResult {
     // Not an object: read it as an object with every field missing, so the 400 names the fields.
     const isObject =
@@ -193,7 +195,7 @@ export function createFacturasStore(deps: FacturasStoreDeps): FacturasStore {
 
     lastSequence[data.type] += 1
     const invoice: Invoice = {
-      id: randomUUID(),
+      id,
       encf: formatEncf(data.type, lastSequence[data.type]),
       type: data.type,
       issueDate: data.issueDate,
@@ -229,8 +231,8 @@ export function createFacturasStore(deps: FacturasStoreDeps): FacturasStore {
         ? 1
         : 0,
   )
-  for (const { input, status, messages } of seed) {
-    const result = emit(input, status, messages)
+  for (const { id, input, status, messages } of seed) {
+    const result = emit(input, status, messages, id)
     if (result.status !== 201)
       throw new Error(`Invalid sample invoice: ${JSON.stringify(result.body)}`)
   }

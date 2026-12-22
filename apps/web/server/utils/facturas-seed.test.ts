@@ -29,6 +29,15 @@ describe('facturasSeed (S14)', () => {
     expect(seed).toHaveLength(25)
   })
 
+  // On Vercel the server restarts often: a link to a sample invoice must keep working (ADR 0215).
+  it('gives each invoice its own id, the same one on every start and every day', () => {
+    const ids = seed.map(({ id }) => id)
+    expect(ids[0]).toBe('00000000-0000-4000-8000-000000000001')
+    expect(ids[24]).toBe('00000000-0000-4000-8000-000000000025')
+    expect(new Set(ids).size).toBe(25)
+    expect(facturasSeed('2027-01-31').map(({ id }) => id)).toEqual(ids)
+  })
+
   it('every invoice passes the same schema as an invoice typed in "Nueva factura"', () => {
     for (const { input } of seed) {
       expect(invoiceInputSchema.safeParse(input).success).toBe(true)
