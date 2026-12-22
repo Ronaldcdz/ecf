@@ -33,9 +33,9 @@ Out of scope: Redis, custom domain, real API, Lighthouse in CI.
 | T1 | Register decisions as ADRs (0215–0223) | all | 25 min | — | inline | done | 42007fb |
 | T2 | Fixed ids for the seed invoices + tests | S5 | 15 min | T1 | inline | done | 1af2ddc |
 | T3 | GitHub Actions workflow: checks on push, Chromium E2E on PR | S3, S7 | 30 min | T1 | inline | done | 4c0f7bd |
-| T4 | Design the demo notice in the login | S6 | 15 min | T1 | inline | done | |
-| T5 | Demo notice in the login + E2E | S6 | 25 min | T4 | inline | done | |
-| T6 | Connect Vercel and check the demo flow on the PR preview | S1, S3 | 40 min | T2, T3, T5 | inline + Ronald | pending | |
+| T4 | Design the demo notice in the login | S6 | 15 min | T1 | inline | done | 9b8f401 |
+| T5 | Demo notice in the login + E2E | S6 | 25 min | T4 | inline | done | 8c78d41 |
+| T6 | Connect Vercel and check the demo flow on the PR preview | S1, S3 | 40 min | T2, T3, T5 | inline + Ronald | in progress | |
 | T7 | Lighthouse on the three pages and fixes | S3, S8 | 60 min | T6 | inline | pending | |
 | T8 | Record the demo GIF with a Playwright script | S10 | 40 min | T5 | inline | pending | |
 | T9 | README in Spanish and English | S2, S9 | 40 min | T7, T8 | inline | pending | |
