@@ -1,7 +1,7 @@
 ---
 name: cerrar
 description: Cierra la sesión de trabajo y registra el avance en Notion
-argument-hint: [minutos trabajados] [sin repaso | repaso N]
+argument-hint: "[minutos trabajados] [sin repaso | repaso N]"
 disable-model-invocation: true
 ---
 
