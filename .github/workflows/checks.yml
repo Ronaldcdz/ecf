@@ -1,0 +1,38 @@
+# Lint, types and unit tests on every push (ADR 0217).
+name: Checks
+
+on: push
+
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the run of the previous one; on main every commit is checked.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  checks:
+    name: Lint, typecheck and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # Actions are pinned to a commit: a tag can be moved to other code, a commit cannot.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      # Fails if bun.lock does not match the package.json files.
+      - run: bun install --frozen-lockfile
+      # Each check runs even if the one before failed, so one push shows every problem.
+      - run: bun run lint
+        id: lint
+      - run: bun run typecheck
+        if: ${{ !cancelled() && steps.lint.outcome != 'skipped' }}
+      - run: bun run test
+        if: ${{ !cancelled() && steps.lint.outcome != 'skipped' }}
