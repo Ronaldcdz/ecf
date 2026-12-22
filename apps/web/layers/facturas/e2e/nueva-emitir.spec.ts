@@ -29,6 +29,9 @@ async function typeLine(page: Page) {
   await page.getByRole('option', { name: '18 %', exact: true }).click()
 }
 
+/** The invoice document; roles skip its hidden print copy. */
+const sheet = (page: Page) => page.getByRole('article', { name: 'Página 1 de 1' })
+
 const emit = (page: Page) => page.getByRole('button', { name: 'Emitir factura' }).click()
 
 test('emits a 31 and opens its page with the e-NCF, the data, the lines and the totals (S5)', async ({ page, goto }) => {
@@ -41,27 +44,28 @@ test('emits a 31 and opens its page with the e-NCF, the data, the lines and the 
   await expect(page.getByRole('status').getByText('En proceso.')).toBeVisible()
   const encf = page.getByRole('navigation', { name: 'Ruta' }).getByRole('heading', { level: 1 })
   await expect(encf).toHaveText(/^E31\d{10}$/)
-  await expect(page.getByText('31 · Crédito fiscal')).toBeVisible()
+  await expect(sheet(page).getByText('Factura de Crédito Fiscal Electrónica')).toBeVisible()
+  await expect(sheet(page).getByText((await encf.textContent())!.trim(), { exact: true })).toBeVisible()
+  await expect(sheet(page).getByText('Fecha de vencimiento')).toBeVisible()
 
-  const datos = page.getByRole('region', { name: 'Datos del comprobante' })
-  await expect(datos.getByText(FIRST.businessName)).toBeVisible()
-  await expect(datos.getByText('RNC 1-01-12345-6')).toBeVisible()
-  await expect(datos.getByText('Vence la secuencia')).toBeVisible()
-  await expect(page.getByRole('cell', { name: 'Soporte técnico por hora' })).toBeVisible()
-  await expect(page.getByText('RD$ 7,080.00')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Imprimir' })).toBeDisabled()
+  const buyer = sheet(page).getByRole('region', { name: 'Comprador' })
+  await expect(buyer.getByText(FIRST.businessName)).toBeVisible()
+  await expect(buyer).toContainText('1-01-12345-6')
+  await expect(sheet(page).getByRole('cell', { name: 'Soporte técnico por hora' })).toBeVisible()
+  await expect(sheet(page).getByRole('cell', { name: 'RD$ 7,080.00' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Imprimir' })).toBeEnabled()
 })
 
-test('emits a 32 with no client as "Consumidor final", with no sequence expiry (ADRs 0049, 0055)', async ({ page, goto }) => {
+test('emits a 32 with no client: the sheet has no buyer and no sequence expiry (ADRs 0049, 0055)', async ({ page, goto }) => {
   await goto('/facturas/nueva', { waitUntil: 'hydration' })
   await page.getByRole('combobox', { name: 'Tipo de comprobante' }).click()
   await page.getByRole('option', { name: '32 · Consumo' }).click()
   await typeLine(page)
   await emit(page)
 
-  const datos = page.getByRole('region', { name: 'Datos del comprobante' })
-  await expect(datos.getByText('Consumidor final')).toBeVisible()
-  await expect(datos.getByText('Vence la secuencia')).toHaveCount(0)
+  await expect(sheet(page).getByText('Factura de Consumo Electrónica')).toBeVisible()
+  await expect(sheet(page).getByRole('region', { name: 'Comprador' })).toHaveCount(0)
+  await expect(sheet(page).getByText('Fecha de vencimiento')).toHaveCount(0)
   await expect(page.getByRole('navigation', { name: 'Ruta' }).getByRole('heading', { level: 1 })).toHaveText(/^E32\d{10}$/)
 })
 

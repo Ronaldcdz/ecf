@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { InvoiceDocument } from '../facturas/invoice-document'
-import { SHEET_WIDTH_PX } from '../facturas/invoice-preview'
 
 // "Vista previa" (T7, S3, S4, S7; ADR 0199): the invoice document in a fullscreen modal, as approved in
 // design/vista-previa-factura/04-modal-vista-previa.html (desktop) and 06-modal-movil.html (phone).
@@ -14,8 +13,6 @@ defineProps<{
   /** Lines left out of the sheet (ADR 0212). Shown in the modal only, so it is never printed. */
   notice: string | null
 }>()
-
-const { viewer, content, scale, scaledHeight } = useFitToWidth()
 
 // Printing is the browser's: invoice-print.css makes it print only the sheets (S7, ADR 0201).
 function print() {
@@ -59,23 +56,7 @@ function print() {
         icon="i-lucide-triangle-alert"
         :title="notice"
       />
-      <div v-if="document" ref="viewer" class="w-full">
-        <div
-          class="mx-auto"
-          :style="{ width: `${SHEET_WIDTH_PX * scale}px`, height: scaledHeight }"
-        >
-          <div
-            ref="content"
-            class="w-204 origin-top-left"
-            :style="scale === 1 ? undefined : { transform: `scale(${scale})` }"
-          >
-            <FacturaDocumento :document="document" />
-          </div>
-        </div>
-        <p v-if="scale < 1" class="mt-3 text-center text-sm text-muted sm:hidden">
-          Pellizca para ampliar.
-        </p>
-      </div>
+      <FacturaVisor v-if="document" :document="document" />
     </template>
 
     <!-- The phone dock (board 06): two equal, tall buttons. -->
