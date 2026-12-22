@@ -23,7 +23,12 @@ const tokenOnlyRules = {
     },
   },
   rules: {
-    'better-tailwindcss/no-unknown-classes': 'error',
+    // Plain CSS hooks, not Tailwind: `light` is Nuxt UI's light-mode scope (main.css, ADR 0208);
+    // `invoice-print` and `invoice-sheet` are used by the invoice print styles (invoice-print.css).
+    'better-tailwindcss/no-unknown-classes': [
+      'error',
+      { ignore: ['^light$', '^invoice-print$', '^invoice-sheet$'] },
+    ],
     'better-tailwindcss/no-restricted-classes': [
       'error',
       {

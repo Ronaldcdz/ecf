@@ -25,7 +25,9 @@ export {
   MUNICIPALITIES,
   municipalitiesOf,
   municipalityBelongsTo,
+  municipalityNameOf,
   PROVINCES,
+  provinceNameOf,
 } from './clientes/tabla-iii'
 export type { TablaIIIEntry } from './clientes/tabla-iii'
 export {

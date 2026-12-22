@@ -32,6 +32,8 @@ export interface LineForm {
   quantityText: string
   priceText: string
   itbisRate: ItbisRateCode | undefined
+  /** Tabla IV code copied from the catalog service; null for a line typed by hand (ADR 0210). */
+  unitOfMeasure: number | null
   discountType: DiscountType
   discountText: string
   saveToCatalog: boolean
@@ -70,6 +72,7 @@ export function emptyLine(key: string): LineForm {
     quantityText: '1',
     priceText: '',
     itbisRate: undefined,
+    unitOfMeasure: null,
     discountType: 'percent',
     discountText: '',
     saveToCatalog: false,
@@ -88,6 +91,7 @@ export function fieldsFromServicio(servicio: Servicio): Partial<LineForm> {
     itemType: servicio.itemType,
     priceText: moneyText(servicio.unitPrice),
     itbisRate: servicio.itbisRate,
+    unitOfMeasure: servicio.unitOfMeasure,
     saveToCatalog: false,
   }
 }
@@ -130,6 +134,7 @@ export function toInvoiceLines(
     unitPrice: numberFromText(line.priceText),
     quantity: numberFromText(line.quantityText),
     itbisRate: line.itbisRate,
+    unitOfMeasure: line.unitOfMeasure,
     discount: discountOf(line, discountsOn),
     saveToCatalog: line.serviceId === null && line.saveToCatalog,
   }))

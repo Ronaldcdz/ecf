@@ -271,6 +271,26 @@ describe('invoiceInputSchema: the lines', () => {
     expect(data.lines[0]?.itemType).toBe('servicio')
   })
 
+  it('keeps a Tabla IV unit of measure on the line (ADR 0210)', () => {
+    const data = invoiceInputSchema.parse(
+      invoice({ lines: [line({ unitOfMeasure: 43 })] }),
+    )
+    expect(data.lines[0]?.unitOfMeasure).toBe(43)
+  })
+
+  it('leaves the unit of measure null when the line has none (ADRs 0124, 0210)', () => {
+    const data = invoiceInputSchema.parse(invoice({ lines: [line()] }))
+    expect(data.lines[0]?.unitOfMeasure).toBeNull()
+  })
+
+  it('rejects a unit of measure that is not in Tabla IV', () => {
+    expect(
+      errorsFor(invoice({ lines: [line({ unitOfMeasure: 9999 })] })),
+    ).toEqual({
+      'lines.0.unitOfMeasure': ['Elige una unidad de medida válida.'],
+    })
+  })
+
   it('accepts "bien" on a line (field 9 <IndicadorBienoServicio>, p. 36)', () => {
     expect(errorsFor(invoice({ lines: [line({ itemType: 'bien' })] }))).toEqual(
       {},
@@ -419,6 +439,7 @@ function emitted(overrides: Record<string, unknown> = {}) {
         serviceId: null,
         name: 'Soporte técnico por hora',
         itemType: 'servicio',
+        unitOfMeasure: 43,
         unitPrice: 4000,
         quantity: 1.5,
         itbisRate: 1,
@@ -501,6 +522,17 @@ describe('formatEncf: the e-NCF number (ADR 0055)', () => {
 describe('invoiceSchema: an emitted invoice as the API answers it', () => {
   it('accepts an emitted e-CF 31', () => {
     expect(invoiceSchema.safeParse(emitted()).success).toBe(true)
+  })
+
+  it('requires the unit of measure of each line, null when it has none (ADR 0210)', () => {
+    const base = emitted()
+    const withUnit = (unitOfMeasure: unknown) => ({
+      ...base,
+      lines: [{ ...base.lines[0], unitOfMeasure }],
+    })
+    expect(invoiceSchema.safeParse(withUnit(null)).success).toBe(true)
+    expect(invoiceSchema.safeParse(withUnit(9999)).success).toBe(false)
+    expect(invoiceSchema.safeParse(withUnit(undefined)).success).toBe(false)
   })
 
   it('accepts an emitted e-CF 32 with no buyer and no sequence expiry', () => {

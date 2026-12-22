@@ -2,6 +2,7 @@
  * The demo account and the rules of the simulated login route
  * (ADR 0068, 0073, 0077, 0079; odd/tasks/login-con-sesion-simulada.md S2).
  */
+import { loginResponseSchema } from '@ecf/shared'
 import { describe, expect, it } from 'vitest'
 import {
   DEMO_ACCOUNT,
@@ -18,11 +19,22 @@ describe('the demo account', () => {
     })
   })
 
-  it('signs in as Ana Pérez, from Comercial Ejemplo SRL', () => {
+  it('signs in as Ana Pérez, from Comercial Ejemplo SRL with its issuer data (S5)', () => {
     expect(DEMO_SESSION).toEqual({
       user: { name: 'Ana Pérez' },
-      company: { name: 'Comercial Ejemplo SRL' },
+      company: {
+        name: 'Comercial Ejemplo SRL',
+        tradeName: 'Comercial Ejemplo',
+        rnc: '131234567',
+        address: 'Av. Winston Churchill 1099',
+        municipality: '010100',
+        province: '010000',
+      },
     })
+  })
+
+  it('is a valid login answer, so the issuer codes are in Tabla III', () => {
+    expect(loginResponseSchema.safeParse(DEMO_SESSION).success).toBe(true)
   })
 })
 

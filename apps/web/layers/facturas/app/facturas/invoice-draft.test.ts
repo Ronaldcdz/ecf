@@ -71,6 +71,22 @@ describe('writeDraft, readDraft and removeDraft', () => {
     expect(readDraft(storage, EMAIL)).toEqual(draft())
   })
 
+  it('keeps the unit of measure of a line (ADR 0210)', () => {
+    const storage = fakeStorage()
+    const withUnit = draft({ lines: [typedLine({ unitOfMeasure: 19 })] })
+    writeDraft(storage, EMAIL, withUnit)
+    expect(readDraft(storage, EMAIL)?.lines[0]?.unitOfMeasure).toBe(19)
+  })
+
+  it('loads a draft saved before lines had a unit of measure, as null', () => {
+    const storage = fakeStorage()
+    writeDraft(storage, EMAIL, draft())
+    const saved = JSON.parse(storage.items.get(draftKey(EMAIL))!)
+    delete saved.lines[0].unitOfMeasure
+    storage.items.set(draftKey(EMAIL), JSON.stringify(saved))
+    expect(readDraft(storage, EMAIL)?.lines[0]?.unitOfMeasure).toBeNull()
+  })
+
   it('does not show the draft of one user to another (ADR 0147)', () => {
     const storage = fakeStorage()
     writeDraft(storage, EMAIL, draft())

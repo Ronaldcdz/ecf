@@ -40,6 +40,7 @@ function line(overrides: Record<string, unknown> = {}) {
     unitPrice: 4000,
     quantity: 1.5,
     itbisRate: 1,
+    unitOfMeasure: null,
     discount: null,
     saveToCatalog: false,
     ...overrides,
@@ -206,6 +207,30 @@ describe('saving typed lines in the catalog (S11; ADR 0144)', () => {
     })
     expect(result.body.lines[0]?.serviceId).toBe(created?.id)
     expect(result.body.lines[1]?.serviceId).toBeNull()
+  })
+
+  it('keeps the unit of measure on the emitted line and gives it to the saved service (ADR 0210)', () => {
+    const { facturas, servicios } = freshStores()
+    const result = facturas.create(
+      invoice({
+        lines: [
+          line({
+            name: 'Alquiler de equipo',
+            unitOfMeasure: 43,
+            saveToCatalog: true,
+          }),
+          line(),
+        ],
+      }),
+    )
+    if (result.status !== 201) throw new Error('expected 201')
+
+    expect(result.body.lines[0]?.unitOfMeasure).toBe(43)
+    expect(result.body.lines[1]?.unitOfMeasure).toBeNull()
+    expect(
+      servicios.list().body.find((s) => s.name === 'Alquiler de equipo')
+        ?.unitOfMeasure,
+    ).toBe(43)
   })
 
   it('creates no service when the invoice is rejected', () => {

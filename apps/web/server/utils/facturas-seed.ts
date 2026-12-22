@@ -109,6 +109,7 @@ export function facturasSeed(today: string): FacturaSeed[] {
         {
           serviceId: null,
           itemType: 'servicio',
+          unitOfMeasure: null,
           quantity,
           discount: null,
           saveToCatalog: false,

@@ -1,0 +1,22 @@
+/*
+ * Printing the invoice document (S7). FacturaDocumento teleports a print copy of its sheets to <body>
+ * as `.invoice-print` (hidden on screen); while that copy exists, the printed page shows nothing else,
+ * so neither the app layout nor the modal around the document reaches the paper (ADR 0201).
+ */
+
+/* Carta paper (ADR 0203). A sheet is already 8.5 x 11 in with its own 48 px margin (board 01),
+   so the browser adds none. Named, so any other printed page keeps the browser defaults. */
+@page invoice-sheet {
+  size: letter;
+  margin: 0;
+}
+
+@media print {
+  body:has(> .invoice-print) > :not(.invoice-print) {
+    display: none !important;
+  }
+
+  .invoice-print .invoice-sheet {
+    page: invoice-sheet;
+  }
+}

@@ -5,6 +5,7 @@ import {
   ITEM_TYPES,
   servicioInputSchema,
 } from '../servicios/servicio'
+import { isUnitOfMeasureCode } from '../servicios/tabla-iv'
 import { invoiceStatusSchema } from './estado'
 import { invoiceTotals, toCents, toHundredths } from './totales'
 
@@ -127,7 +128,7 @@ const discountSchema = z.discriminatedUnion('type', [
 
 // A line keeps its own copy of the data (ADR 0048), with the same rules and messages as a service.
 const lineSchema = servicioInputSchema
-  .pick({ name: true, unitPrice: true, itbisRate: true })
+  .pick({ name: true, unitPrice: true, itbisRate: true, unitOfMeasure: true })
   .extend({
     // The catalog service the line came from, or null for a line typed by hand (ADR 0048).
     serviceId: z
@@ -295,6 +296,8 @@ const emittedLineSchema = z.object({
   serviceId: z.uuid().nullable(),
   name: z.string().min(1),
   itemType: z.enum(ITEM_TYPES),
+  /** Tabla IV code copied from the service, or null (ADRs 0124, 0210). */
+  unitOfMeasure: z.number().refine(isUnitOfMeasureCode).nullable(),
   unitPrice: pesos,
   quantity: z.number().gt(0),
   itbisRate: z.literal(ITBIS_RATES.map((rate) => rate.code)),

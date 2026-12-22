@@ -8,9 +8,8 @@ export interface SessionUser {
   email: string
 }
 
-export interface SessionCompany {
-  name: string
-}
+/** The active company: the issuer of the invoices, with the data the printed invoice shows. */
+export type SessionCompany = Session['company']
 
 // Starts signed out; the `auth` layer calls `signIn` and `signOut` (ADR 0075).
 export const useSessionStore = defineStore('session', () => {

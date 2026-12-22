@@ -1,7 +1,7 @@
 # 0149 — Botón "Imprimir" desactivado, con aviso, en la factura emitida
 
 - **Fecha:** 2026-12-04
-- **Estado:** aceptada
+- **Estado:** sustituida por [0201](0201-imprimir-activo-con-marca-de-no-valido.md)
 - **Decidido por:** Ronald Cadiz
 - **Referencias:** `odd/tasks/crear-factura-31-32.md` (S5, T2); tarea de Notion "T2 Update the Nueva factura design and design the emitted invoice and draft modals"; [canvas](https://claude.ai/artifact/3g7JXRsoMDMz3JG8vZAunZ) versión 119; [0137](0137-al-emitir-se-abre-la-factura-emitida.md); `docs/alcance.md`
 

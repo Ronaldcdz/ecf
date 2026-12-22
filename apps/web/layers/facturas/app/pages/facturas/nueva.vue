@@ -24,6 +24,8 @@ import {
 import type { InvoiceDraft } from '../../facturas/invoice-draft'
 import { emptyInvoiceForm, withType } from '../../facturas/invoice-form'
 import type { InvoiceFormState } from '../../facturas/invoice-form'
+import { invoiceDocument } from '../../facturas/invoice-document'
+import { incompleteLinesText } from '../../facturas/invoice-preview'
 import {
   countedLines,
   emptyLine,
@@ -205,6 +207,30 @@ function onError(event: FormErrorEvent) {
   if (first) document.getElementById(first)?.focus()
 }
 
+// "Vista previa" (S4): the document of the form as it is now, in a fullscreen modal. It is built only while
+// the modal is open, with the active company as issuer and the client chosen in the form (null when none).
+// Closing changes nothing in the form.
+const previewOpen = ref(false)
+const company = computed(() => session.activeCompany)
+const previewDocument = computed(() =>
+  previewOpen.value && company.value
+    ? invoiceDocument(
+        {
+          kind: 'draft',
+          header,
+          lines: lines.value,
+          discountsOn: discountsOn.value,
+          cliente:
+            clientes.value.find((c) => c.id === header.clienteId) ?? null,
+        },
+        company.value,
+      )
+    : null,
+)
+const previewNotice = computed(() =>
+  incompleteLinesText(lines.value, discountsOn.value),
+)
+
 // Turning "Aplicar descuentos" off erases every discount (ADR 0155).
 function setDiscounts(on: boolean) {
   discountsOn.value = on
@@ -270,12 +296,27 @@ function setDiscounts(on: boolean) {
       <UButton
         size="lg"
         block
+        color="neutral"
+        variant="outline"
+        icon="i-lucide-eye"
+        label="Vista previa"
+        :disabled="!company"
+        @click="previewOpen = true"
+      />
+      <UButton
+        size="lg"
+        block
         label="Emitir factura"
         :loading="emitting"
         @click="form?.submit()"
       />
     </FacturaResumen>
 
+    <FacturaVistaPreviaModal
+      v-model:open="previewOpen"
+      :document="previewDocument"
+      :notice="previewNotice"
+    />
     <FacturaBorradorModal
       :open="draftRows !== null"
       :saved-at="draftRows?.savedAt ?? ''"

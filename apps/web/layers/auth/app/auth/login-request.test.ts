@@ -8,7 +8,14 @@ import { AuthError, requestLogin } from './login-request'
 const credentials = { email: 'demo@facturard.do', password: 'demo1234' }
 const session = {
   user: { name: 'Ana Pérez' },
-  company: { name: 'Comercial Ejemplo SRL' },
+  company: {
+    name: 'Comercial Ejemplo SRL',
+    tradeName: 'Comercial Ejemplo',
+    rnc: '131234567',
+    address: 'Av. Winston Churchill 1099',
+    municipality: '010100',
+    province: '010000',
+  },
 }
 
 /** A fake of `$fetch` that fails like the real one: an error with `status` and `data`. */

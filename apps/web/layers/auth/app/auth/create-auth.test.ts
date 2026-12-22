@@ -3,17 +3,25 @@
  * (S3, S7, ADR 0069, 0075, 0076). The browser pieces (cookie, store, HTTP) are
  * replaced by small fakes, so each rule is tested on its own.
  */
+import type { LoginResponse, Session } from '@ecf/shared'
 import { describe, expect, it } from 'vitest'
 import { AuthError } from './login-request'
 import { createAuth } from './create-auth'
 
 const credentials = { email: 'demo@facturard.do', password: 'demo1234' }
 // What the login answers, and the session the app keeps: the answer plus the email (ADR 0157).
-const answer = {
+const answer: LoginResponse = {
   user: { name: 'Ana Pérez' },
-  company: { name: 'Comercial Ejemplo SRL' },
+  company: {
+    name: 'Comercial Ejemplo SRL',
+    tradeName: 'Comercial Ejemplo',
+    rnc: '131234567',
+    address: 'Av. Winston Churchill 1099',
+    municipality: '010100',
+    province: '010000',
+  },
 }
-const session = { ...answer, email: 'demo@facturard.do' }
+const session: Session = { ...answer, email: 'demo@facturard.do' }
 
 function setup(
   options: { cookie?: unknown; request?: () => Promise<typeof answer> } = {},
@@ -116,6 +124,17 @@ describe('logout', () => {
 describe('restore (after a reload)', () => {
   it('treats a session saved before ADR 0157, with no email, as signed out', () => {
     const { auth, state } = setup({ cookie: answer })
+
+    auth.restore()
+
+    expect(state.store).toBeNull()
+    expect(state.cookie).toBeNull()
+  })
+
+  it('treats a session saved before the issuer fields (company with only a name) as signed out, and removes it', () => {
+    const { auth, state } = setup({
+      cookie: { ...session, company: { name: 'Comercial Ejemplo SRL' } },
+    })
 
     auth.restore()
 

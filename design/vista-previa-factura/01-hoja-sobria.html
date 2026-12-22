@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoja impresa A</title>
+<style>
+  html, body { margin: 0; }
+  body { font-family: 'Work Sans', ui-sans-serif, system-ui, sans-serif; color: #1c1c1c;  }
+  :focus-visible { outline: 2px solid #247ba0; outline-offset: 2px; }
+  
+  .sheet { width: 816px; height: 1056px; box-sizing: border-box; padding: 48px; background: #fff; color: #1c1c1c;
+    font: 400 11px/1.45 'Work Sans', ui-sans-serif, system-ui, sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+  .sheet * { box-sizing: border-box; }
+  .mark { border: 1.5px solid #a16207; color: #a16207; background: #fefce8; font-weight: 600; font-size: 11px;
+    text-align: center; padding: 6px 10px; border-radius: 4px; margin-bottom: 14px; }
+  .watermark { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+  .watermark span { transform: rotate(-32deg); font-size: 64px; font-weight: 700; letter-spacing: 6px; color: #a16207; opacity: .10; white-space: nowrap; }
+  .head { display: grid; grid-template-columns: 1fr 260px; gap: 24px; align-items: start; }
+  .head { padding-bottom: 14px; border-bottom: 1.5px solid #1c1c1c; }
+  .issuer .trade { font-size: 18px; font-weight: 700; color: #1c1c1c; line-height: 1.2; }
+  .issuer .legal { font-size: 12px; font-weight: 600; }
+  .kv { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 1px; margin-top: 6px; }
+  .kv dt { color: #49535f; }
+  .kv dd { margin: 0; font-weight: 500; }
+  .doc { text-align: right; }
+  .doc .type { font-size: 13px; font-weight: 700; color: #1c1c1c; line-height: 1.25; }
+  .doc .kv { grid-template-columns: 1fr auto; text-align: right; }
+  .doc .encf { font-size: 14px; font-weight: 700; letter-spacing: .5px; font-variant-numeric: tabular-nums; }
+  .pending { color: #49535f; font-style: italic; font-weight: 500; }
+  .buyer { margin-top: 12px; padding: 10px 0; border-bottom: 1px solid #d0d5db; }
+  .buyer h3, .section-title { font-size: 10px; text-transform: uppercase; letter-spacing: .8px; color: #49535f; margin: 0 0 2px; font-weight: 600; }
+  .buyer .name { font-size: 12px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-variant-numeric: tabular-nums; }
+  thead th { font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: #37414c; text-align: left;
+    padding: 6px 6px; font-weight: 600; border-bottom: 1.5px solid #1c1c1c; }
+  tbody td { padding: 5px 6px; border-bottom: 1px solid #e2e5e9; vertical-align: top; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  td.desc { width: 44%; }
+  .desc-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .d { display: flex; gap: 4px; }
+  .e { flex: 0 0 12px; font-weight: 700; color: #1c1c1c; }
+  .bottom { margin-top: auto; display: grid; grid-template-columns: 1fr 280px; gap: 24px; align-items: end; padding-top: 16px; }
+  .qr-area { display: flex; gap: 12px; align-items: flex-end; }
+  /* QR (Informe §18.2.3): 22 x 22 mm = 83 px plus a 3 mm (11 px) margin per side = 105 px box.
+     2 cm from the paper edge = 76 px: 48 px sheet padding + 28 px margin-left. */
+  .qr { width: 105px; height: 105px; padding: 11px; border: 1.5px dashed #9aa2ab; border-radius: 4px; display: grid; place-items: center;
+    text-align: center; font-size: 9px; color: #49535f; margin-left: 28px; }
+  .qr-meta { font-size: 10px; }
+  .qr-meta dt { color: #49535f; }
+  .qr-meta dd { margin: 0 0 4px; color: #717c89; }
+  .totals { width: 100%; border-collapse: collapse; margin: 0; }
+  .totals td { padding: 3px 0; border: 0; }
+  .totals td:last-child { text-align: right; font-weight: 500; }
+  .totals tr.grand td { border-top: 1.5px solid #1c1c1c; padding-top: 6px; font-size: 14px; font-weight: 700;  }
+  .continues { margin-top: auto; text-align: right; color: #49535f; font-style: italic; padding-top: 12px; }
+  .foot { display: flex; justify-content: space-between; color: #49535f; font-size: 10px; margin-top: 12px; padding-top: 8px; border-top: 1px solid #e2e5e9; }
+  
+</style>
+</head>
+<body>
+
+  <article class="sheet" aria-label="Hoja 1 de 2">
+    <p class="mark">Vista previa — No válido como comprobante fiscal hasta tener código QR.</p>
+    <header class="head">
+      <div class="issuer">
+        <div class="trade">Comercial Ejemplo</div>
+        <div class="legal">Comercial Ejemplo SRL</div>
+        <dl class="kv">
+          <dt>RNC</dt><dd>131998876</dd>
+          <dt>Dirección</dt><dd>Av. Abraham Lincoln 1003, Ens. Piantini</dd>
+          <dt>Municipio</dt><dd>Santo Domingo de Guzmán</dd>
+          <dt>Provincia</dt><dd>Distrito Nacional</dd>
+          <dt>Fecha de emisión</dt><dd>15-12-2026</dd>
+        </dl>
+      </div>
+      <div class="doc">
+        <div class="type">Factura de Crédito Fiscal Electrónica</div>
+        <dl class="kv">
+          <dt>e-NCF</dt><dd class="encf">E310000000123</dd>
+          <dt>Fecha de vencimiento</dt><dd>31-12-2027</dd>
+        </dl>
+      </div>
+    </header>
+    <section class="buyer" aria-label="Comprador">
+      <h3>Cliente</h3>
+      <div class="name">Distribuidora Caribe SRL</div>
+      <div>RNC 130456789</div>
+    </section>
+    <table aria-label="Detalle de bienes o servicios">
+      <thead><tr>
+        <th class="num" scope="col">Cantidad</th><th scope="col">Descripción</th><th scope="col">Unidad</th>
+        <th class="num" scope="col">Precio</th><th class="num" scope="col">ITBIS</th><th class="num" scope="col">Valor</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td class="num">4</td>
+          <td class="desc"><div class="d"><span class="e" aria-hidden="true"></span><span class="desc-text">Mantenimiento preventivo de aire acondicionado</span></div></td>
+          <td>Unidad</td>
+          <td class="num">3,500.00</td>
+          <td class="num">2,520.00</td>
+          <td class="num">14,000.00</td>
+        </tr>
+        <tr>
+          <td class="num">2</td>
+          <td class="desc"><div class="d"><span class="e" aria-hidden="true"></span><span class="desc-text">Instalación de unidad split 24,000 BTU</span></div></td>
+          <td>Unidad</td>
+          <td class="num">6,800.00</td>
+          <td class="num">2,448.00</td>
+          <td class="num">13,600.00</td>
+        </tr>
+        <tr>
+          <td class="num">1</td>
+          <td class="desc"><div class="d"><span class="e" aria-hidden="true"></span><span class="desc-text">Visita técnica de diagnóstico</span></div></td>
+          <td>Unidad</td>
+          <td class="num">1,500.00</td>
+          <td class="num">270.00</td>
+          <td class="num">1,500.00</td>
+        </tr>
+        <tr>
+          <td class="num">3</td>
+          <td class="desc"><div class="d"><span class="e" aria-hidden="true"></span><span class="desc-text">Carga de gas refrigerante R-410A</span></div></td>
+          <td>Libra</td>
+          <td class="num">950.00</td>
+          <td class="num">513.00</td>
+          <td class="num">2,850.00</td>
+        </tr>
+        <tr>
+          <td class="num">1</td>
+          <td class="desc"><div class="d"><span class="e" title="Exento">E</span><span class="desc-text">Curso de manejo de equipos para el personal de mantenimiento</span></div></td>
+          <td>Unidad</td>
+          <td class="num">8,000.00</td>
+          <td class="num">—</td>
+          <td class="num">8,000.00</td>
+        </tr>
+        <tr>
+          <td class="num">6</td>
+          <td class="desc"><div class="d"><span class="e" aria-hidden="true"></span><span class="desc-text">Limpieza profunda de ductos de ventilación</span></div></td>
+          <td>Hora</td>
+          <td class="num">1,200.00</td>
+          <td class="num">1,296.00</td>
+          <td class="num">7,200.00</td>
+        </tr>
+        <tr>
+          <td class="num">2</td>
+          <td class="desc"><div class="d"><span class="e" aria-hidden="true"></span><span class="desc-text">Reemplazo de capacitor de arranque</span></div></td>
+          <td>Unidad</td>
+          <td class="num">1,350.00</td>
+          <td class="num">486.00</td>
+          <td class="num">2,700.00</td>
+        </tr>
+        <tr>
+          <td class="num">1</td>
+          <td class="desc"><div class="d"><span class="e" aria-hidden="true"></span><span class="desc-text">Reemplazo de motor ventilador de condensadora</span></div></td>
+          <td>Unidad</td>
+          <td class="num">5,400.00</td>
+          <td class="num">972.00</td>
+          <td class="num">5,400.00</td>
+        </tr>
+        <tr>
+          <td class="num">8</td>
+          <td class="desc"><div class="d"><span class="e" aria-hidden="true"></span><span class="desc-text">Sellado de tuberías de cobre</span></div></td>
+          <td>Metro</td>
+          <td class="num">320.00</td>
+          <td class="num">460.80</td>
+          <td class="num">2,560.00</td>
+        </tr>
+        <tr>
+          <td class="num">2</td>
+          <td class="desc"><div class="d"><span class="e" aria-hidden="true"></span><span class="desc-text">Desinstalación de equipo antiguo</span></div></td>
+          <td>Unidad</td>
+          <td class="num">1,800.00</td>
+          <td class="num">648.00</td>
+          <td class="num">3,600.00</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="continues">Continúa en la página 2</p>
+    <footer class="foot"><span>Comercial Ejemplo SRL · RNC 131998876</span><span>Página 1 de 2</span></footer>
+  </article>
+</body>
+</html>
