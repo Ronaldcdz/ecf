@@ -81,6 +81,15 @@ function onSubmit(event: FormSubmitEvent<LoginData>) {
 
       <div class="flex flex-col gap-3">
         <USeparator label="o" />
+        <!-- Neutral with a yellow icon: yellow text on its own tint is below AA in light mode. -->
+        <UAlert
+          color="neutral"
+          variant="subtle"
+          icon="i-lucide-triangle-alert"
+          title="Demo con datos simulados"
+          description="Lo que crees puede borrarse y otros visitantes pueden verlo. No uses datos reales."
+          :ui="{ icon: 'text-warning' }"
+        />
         <UButton
           type="button"
           label="Entrar como demo"

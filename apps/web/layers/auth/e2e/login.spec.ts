@@ -38,6 +38,24 @@ test.describe('login page', () => {
     await expect(demoButton(page)).toBeVisible()
   })
 
+  // odd/tasks/publicar-demo-mvp.md S6 (ADR 0216): read before pressing the demo button.
+  test('warns that the demo data is simulated, above the demo button', async ({
+    page,
+  }) => {
+    const notice = page.getByText('Demo con datos simulados')
+    await expect(notice).toBeVisible()
+    await expect(
+      page.getByText(
+        'Lo que crees puede borrarse y otros visitantes pueden verlo. No uses datos reales.',
+      ),
+    ).toBeVisible()
+    const [noticeBox, buttonBox] = [
+      await notice.boundingBox(),
+      await demoButton(page).boundingBox(),
+    ]
+    expect(noticeBox!.y).toBeLessThan(buttonBox!.y)
+  })
+
   test('an empty form shows an error under each field (S2)', async ({
     page,
   }) => {
