@@ -127,7 +127,8 @@ export function createDemoDatabase({
       // In the future when the clock was ahead and then corrected: the 7 days count from now.
       const createdAt = Math.min(saved?.createdAt ?? now(), now())
       const stores = saved ? restoredStores(saved, now) : sampleStores(now)
-      // Null for new sample data, so it is saved even when the operation only reads.
+      // Null for new sample data, so it is saved even when the operation only reads. With the date as it was
+      // saved, not the corrected one, so that a correction also counts as a change and is saved.
       const before = saved ? serialize(saved.createdAt, stores) : null
 
       const result = operation(stores)

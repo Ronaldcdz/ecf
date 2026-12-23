@@ -14,4 +14,4 @@ Rendimiento en la vista previa del PR #11 (`47c8a1f`) y en la versión publicada
 
 - Accesibilidad y buenas prácticas: 100 en todo lo medido.
 - SEO: solo cuenta en la versión publicada, porque Vercel impide que los buscadores indexen las vistas previas. La publicada daba 91, solo por la falta de descripción, que este PR añade.
-- Se descartaron las pasadas con el equipo lento (índice de velocidad de Lighthouse por debajo de 1.400), sin mirar su nota.
+- Se descartaron las pasadas con el equipo lento (`benchmarkIndex` del informe, que mide el equipo y no la página, por debajo de 1.400), sin mirar su nota.

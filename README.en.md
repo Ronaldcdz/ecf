@@ -85,7 +85,15 @@ bun install
 bun run --filter '@ecf/web' dev
 ```
 
-Open `http://localhost:3000`. To run the checks:
+Open `http://localhost:3000`.
+
+The first time, install the browser for the tests:
+
+```bash
+(cd apps/web && bunx playwright install chromium)
+```
+
+To run the checks:
 
 ```bash
 bun run lint
