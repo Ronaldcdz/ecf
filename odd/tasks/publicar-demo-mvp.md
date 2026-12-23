@@ -37,7 +37,7 @@ Out of scope: Redis, custom domain, real API, Lighthouse in CI.
 | T5 | Demo notice in the login + E2E | S6 | 25 min | T4 | inline | done | 8c78d41 |
 | T6 | Connect Vercel and check the demo flow on the PR preview | S1, S3 | 40 min | T2, T3, T5, T11–T13 | inline + Ronald | in progress | |
 | T11 | Keep the demo data in localStorage, with tests | S5 | 45 min | T6 (measured) | worker | done | 6c08d4d |
-| T12 | Connect the screens, delete the routes and adapt the E2E tests | S3, S5 | 60 min | T11 | worker | in progress | |
+| T12 | Connect the screens, delete the routes and adapt the E2E tests | S3, S5 | 60 min | T11 | worker | done | ec1a8a1 |
 | T13 | Change the notice text in the design, the login and its test | S6 | 15 min | — | inline | done | aa74602 |
 | T7 | Lighthouse on the three pages and fixes | S3, S8 | 60 min | T6 | inline | pending | |
 | T8 | Record the demo GIF with a Playwright script | S10 | 40 min | T5 | inline | pending | |
