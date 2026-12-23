@@ -268,6 +268,20 @@ describe('the data lasts 7 days from its creation (ADR 0227)', () => {
     // The numbering starts again with the data.
     expect((await emitFactura(invoiceInput(), demo)).encf).toBe(emitted.encf)
   })
+
+  it('counts from the corrected clock when it was created with the clock ahead', async () => {
+    const storage = fakeStorage()
+    time = START + 30 * DAY_MS
+    const cliente = await createCliente(newCliente, open(storage))
+
+    // The visitor corrects the clock: nothing is lost, and the 7 days start now.
+    time = START
+    expect(await listClientes(open(storage))).toContainEqual(cliente)
+    expect(saved(storage).createdAt).toBe(START)
+
+    time = START + 7 * DAY_MS
+    expect(await listClientes(open(storage))).toHaveLength(SEED_CLIENTES.length)
+  })
 })
 
 describe('damaged data starts again instead of failing', () => {

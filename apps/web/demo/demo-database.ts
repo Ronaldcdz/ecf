@@ -124,10 +124,11 @@ export function createDemoDatabase({
       const found = parse(read())
       const saved =
         found && now() - found.createdAt < DEMO_LIFETIME_MS ? found : null
-      const createdAt = saved?.createdAt ?? now()
+      // In the future when the clock was ahead and then corrected: the 7 days count from now.
+      const createdAt = Math.min(saved?.createdAt ?? now(), now())
       const stores = saved ? restoredStores(saved, now) : sampleStores(now)
       // Null for new sample data, so it is saved even when the operation only reads.
-      const before = saved ? serialize(createdAt, stores) : null
+      const before = saved ? serialize(saved.createdAt, stores) : null
 
       const result = operation(stores)
 
