@@ -32,6 +32,9 @@ const clientesLoading = computed(
 // The date shortcuts count from today in Santo Domingo (ADR 0141).
 const today = todayInSantoDomingo()
 
+// The table and the cards never coexist: a phone does not build the table it would hide (ADR 0229).
+const isWide = useIsWide()
+
 const view = computed(() => listView(status.value, list.value))
 
 // The footer stays while another page loads, so the button that was pressed keeps the keyboard focus.
@@ -130,16 +133,13 @@ const open = (factura: InvoiceListItem) => navigateTo(`/facturas/${factura.id}`)
 
     <template v-else-if="list">
       <p class="text-sm text-muted">{{ countText(list.total) }}</p>
-      <FacturasTable
-        :facturas="list.items"
-        class="hidden md:block"
-        @open="open"
-      />
-      <FacturasCards :facturas="list.items" class="md:hidden" />
+      <FacturasTable v-if="isWide" :facturas="list.items" @open="open" />
+      <FacturasCards v-else :facturas="list.items" />
     </template>
 
     <FacturasPagination
       v-if="showPagination && list"
+      :wide="isWide"
       :page="query.page"
       :page-count="pageCount"
       :total="list.total"

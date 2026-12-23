@@ -383,6 +383,25 @@ test.describe('mobile', () => {
     await expect(page).toHaveURL(new RegExp(`/facturas/${item.id}$`))
   })
 
+  test('does not build the hidden table or its pages; turning the screen changes the view (ADR 0229)', async ({
+    page,
+    goto,
+  }) => {
+    await goto('/facturas', { waitUntil: 'hydration' })
+    await expect(cards(page)).toHaveCount(10)
+    // `locator` also finds what CSS hides, unlike `getByRole`.
+    await expect(page.locator('table')).toHaveCount(0)
+    await expect(page.locator('[aria-label="Paginación"]')).toHaveCount(1)
+
+    await page.setViewportSize({ width: 1024, height: 768 })
+    await expect(rows(page)).toHaveCount(10)
+    await expect(cards(page)).toHaveCount(0)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(cards(page)).toHaveCount(10)
+    await expect(page.locator('table')).toHaveCount(0)
+  })
+
   test('the footer is previous, "Página 1 de 3" and next (ADR 0177)', async ({
     page,
     goto,

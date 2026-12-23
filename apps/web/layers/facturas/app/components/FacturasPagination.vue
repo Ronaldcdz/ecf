@@ -4,13 +4,19 @@
 import { INVOICES_PAGE_SIZE } from '@ecf/shared'
 import { rangeText } from '../facturas/invoice-list-view'
 
-defineProps<{ page: number; pageCount: number; total: number }>()
+defineProps<{
+  /** Numbered pages, or the short version for phones. */
+  wide: boolean
+  page: number
+  pageCount: number
+  total: number
+}>()
 const emit = defineEmits<{ change: [page: number] }>()
 </script>
 
 <template>
   <div>
-    <div class="hidden items-center justify-between gap-4 md:flex">
+    <div v-if="wide" class="flex items-center justify-between gap-4">
       <p class="text-sm text-muted">{{ rangeText(page, total) }}</p>
       <!-- `showControls` brings first and last too; the design only has previous and next. -->
       <UPagination
@@ -24,8 +30,9 @@ const emit = defineEmits<{ change: [page: number] }>()
     </div>
 
     <nav
+      v-else
       aria-label="Paginación"
-      class="flex items-center justify-between gap-2 md:hidden"
+      class="flex items-center justify-between gap-2"
     >
       <UButton
         icon="i-lucide-chevron-left"
