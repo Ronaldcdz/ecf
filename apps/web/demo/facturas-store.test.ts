@@ -2,7 +2,6 @@
  * The rules of the mock /api/facturas routes (odd/tasks/crear-factura-31-32.md S11, S14; ADRs 0055, 0144).
  * Every test builds its own stores, so none of them sees another one's changes.
  */
-import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   invoiceListSchema,
@@ -288,7 +287,7 @@ function seeded(
   status: InvoiceStatus = 'aceptado',
 ): FacturaSeed {
   return {
-    id: randomUUID(),
+    id: crypto.randomUUID(),
     input: invoice({ issueDate, ...overrides }) as FacturaSeed['input'],
     status,
   }
@@ -541,5 +540,48 @@ describe('GET /api/facturas/:id/estado', () => {
       status: 404,
       body: { message: 'No existe esa factura.' },
     })
+  })
+})
+
+describe('export and restore (S5, ADR 0225)', () => {
+  function restoredFrom(source: ReturnType<typeof freshStores>) {
+    const { invoices, lastSequence, sequenceAuthorizedOn } =
+      source.facturas.exportState()
+    return createFacturasStore({
+      clientes: source.clientes,
+      servicios: source.servicios,
+      sequenceAuthorizedOn,
+      saved: { invoices, lastSequence },
+    })
+  }
+
+  it('keeps the invoices, their order, the numbering and the time of emission', () => {
+    const source = freshStores(facturasSeed('2026-12-04'))
+    const created = source.facturas.create(invoice())
+    if (created.status !== 201) throw new Error('not created')
+
+    const restored = restoredFrom(source)
+
+    expect(restored.list({})).toEqual(source.facturas.list({}))
+    expect(restored.exportState()).toEqual(source.facturas.exportState())
+    const next = restored.create(invoice())
+    expect(next.body).toMatchObject({
+      encf: `E31${String(Number(created.body.encf.slice(3)) + 1).padStart(10, '0')}`,
+    })
+    vi.advanceTimersByTime(5000)
+    expect(restored.statusOf(created.body.id).body).toMatchObject({
+      status: 'aceptado',
+    })
+  })
+
+  it('never shares what it stores with the exported state', () => {
+    const { facturas } = freshStores()
+    facturas.create(invoice())
+
+    facturas.exportState().invoices[0]!.invoice.status = 'rechazado'
+
+    expect(facturas.exportState().invoices[0]!.invoice.status).toBe(
+      'en-proceso',
+    )
   })
 })
