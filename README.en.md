@@ -62,13 +62,13 @@ Every decision is recorded in an ADR with the options considered and the reason.
 - GitHub Actions runs lint, type checks and tests on every push, and the Chromium tests on every PR.
 - Tax rules cite their source in the [DGII documentation](docs/dgii/) and have tests.
 
-Lighthouse performance, measured on December 23, 2026 (median of five runs). Accessibility and best practices score 100 on the three screens.
+Lighthouse performance of the published version, measured on December 23, 2026 (median of five runs). Accessibility, best practices and SEO score 100 on the three screens.
 
 | Screen | Mobile | Desktop |
 |---|---|---|
 | Login | 94 | 100 |
-| New invoice | 75 | 99 |
-| Invoices | 63 | 93 |
+| New invoice | 75 | 95 |
+| Invoices | 69 | 97 |
 
 On mobile, Invoices and New invoice stay below 90. For Invoices, one cause is that the data lives in the browser, so the server cannot send the list already rendered; both will be measured again with the API. [Measurement details](docs/lighthouse.md) (in Spanish).
 

@@ -43,7 +43,7 @@ Out of scope: Redis, custom domain, real API, Lighthouse in CI.
 | T7 | Lighthouse on the three pages and fixes | S3, S8 | 60 min | T6, T14 | inline | done | PR #11 (47c8a1f) |
 | T8 | Record the demo GIF with a Playwright script | S10 | 40 min | T5 | inline | done | f06104c |
 | T9 | README in Spanish and English | S2, S9 | 40 min | T7, T8 | inline | done | ed2849b |
-| T10 | Publish: merge, check production and final Lighthouse | S1, S3, S4 | 30 min | T9 | inline + Ronald | pending | |
+| T10 | Publish: merge, check production and final Lighthouse | S1, S3, S4 | 30 min | T9 | inline + Ronald | in progress: only the CV and LinkedIn (Ronald) are left | PR #11 (099165b) |
 
 Order: T11, T12 and T13 go before closing T6. T6 closes when the same 11 visits on the PR preview lose no invoice.
 
@@ -75,3 +75,4 @@ Notes for T6, T7 and T10:
 - **L17** (2026-12-23) — T7 closed. Median of five runs on the preview of `47c8a1f`, mobile/desktop: login 94/100, Facturas 63/93, Nueva factura 75/99; the adjusted goal is met. The published version gives the same mobile scores, so T14 did not raise the Facturas score on Vercel; its blocked time went from 1,230 to 940 ms. Details in `docs/lighthouse.md`. SEO and the saved reports wait for the published URL (T10).
 - **L18** (2026-12-23) — Ronald approved both READMEs without changes and gave permission to push them.
 - **L19** (2026-12-23) — Native review of `f4c2517..a225802`: approved, no blockers (lineage `review-36cbfee664bdb4e0`). Three of its four suggestions are applied (README browser install step, the measurement filter named, a comment on the saved date). Left open: `record-demo.ts` leaves its temporary video behind if it fails.
+- **L20** (2026-12-23) — Ronald authorized publishing. PR #11 merged (`099165b`) with CI green, also on `main`. On production: 11 of 11 visits keep the new invoice, the notice is shown and three sample invoices open in another browser. Final Lighthouse, mobile/desktop: login 94/100, Facturas 69/97, Nueva factura 75/95; the other three categories are 100. Reports in `docs/lighthouse/`. Left: Ronald adds the link to his CV and LinkedIn (S4).
