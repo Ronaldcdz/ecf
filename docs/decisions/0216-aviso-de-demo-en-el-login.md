@@ -1,7 +1,7 @@
 # 0216 — El aviso de demo aparece solo en el login
 
 - **Fecha:** 2026-12-22
-- **Estado:** aceptada
+- **Estado:** aceptada; el texto fue sustituido por [0228](0228-texto-del-aviso-con-plazo.md)
 - **Decidido por:** Ronald Cadiz
 - **Referencias:** `odd/tasks/publicar-demo-mvp.md` (S6, Decisión 2); [0215](0215-demo-en-memoria-con-id-fijos.md); [0070](0070-boton-demo-solo-rellena-el-formulario.md); tarea de Notion "T1 Register decisions as ADRs (0215–0223)"
 

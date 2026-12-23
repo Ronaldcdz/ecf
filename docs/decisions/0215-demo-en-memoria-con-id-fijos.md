@@ -1,7 +1,7 @@
 # 0215 — La demo guarda los datos en memoria, con id fijos en las facturas de ejemplo
 
 - **Fecha:** 2026-12-22
-- **Estado:** aceptada
+- **Estado:** aceptada; la parte de guardar los datos en la memoria del servidor fue sustituida por [0225](0225-datos-de-la-demo-en-localstorage.md)
 - **Decidido por:** Ronald Cadiz
 - **Referencias:** `odd/tasks/publicar-demo-mvp.md` (S5, Decisión 1); [0098](0098-mock-en-memoria-con-clientes-de-ejemplo.md); [Nuxt, Server Storage](https://nuxt.com/docs/4.x/guide/nitro/storage); tarea de Notion "T1 Register decisions as ADRs (0215–0223)"
 

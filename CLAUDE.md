@@ -39,8 +39,8 @@ Objetivo de aprendizaje: Ronald quiere entender todo el sistema sin escribir el 
   - `base` → sistema de diseño (tema de Nuxt UI y tokens de Tailwind, componentes propios solo cuando Nuxt UI no tenga uno), layout, utilidades
   - `auth`, `clientes`, `servicios`, `facturas`
 - Cada layer contiene sus propios `components/`, `composables/`, `pages/`.
-- Flujo de datos: Componente → composable (`useClientes`) → cliente API tipado → server routes de Nuxt (mock). Nunca llamar `$fetch` ni `useFetch` directamente desde un componente.
-- Los mocks viven en `apps/web/server/api/` y responden con los tipos de `packages/shared`, igual que lo hará la API real.
+- Flujo de datos: Componente → composable (`useClientes`) → cliente API tipado → mock en el navegador (`apps/web/demo/`), que en la Fase 3 se cambia por la API. Nunca llamar `$fetch` ni `useFetch` directamente desde un componente.
+- El mock de clientes, servicios y facturas vive en `apps/web/demo/` y guarda los datos en localStorage (ADR 0225 y 0226); el del login, en `apps/web/server/api/auth/`. Los dos responden con los tipos de `packages/shared`, igual que lo hará la API real.
 - Una layer no importa archivos internos de otra; solo usa lo que expone `base` y los composables públicos (`use*`) de otras layers (ADR 0153).
 
 ## Convenciones

@@ -15,8 +15,8 @@ Story criteria, verbatim from Notion:
 
 Design:
 
-- **S5** — Data stays in the server's memory; the 25 seed invoices get fixed ids, so their links survive a restart (Decision 1, ADR 0215). Ids of emitted invoices stay random.
-- **S6** — A notice in the login only (Decision 2, ADR 0216): "Demo con datos simulados. Lo que crees puede borrarse y otros visitantes pueden verlo. No uses datos reales."
+- **S5** — The demo keeps clientes, servicios and facturas in the visitor's localStorage (ADR 0225). The code lives in `apps/web/demo/`; the server routes of the three are deleted and the login route stays (ADR 0226). The data lasts 7 days from its creation, also after signing out, and then starts again from the sample data; damaged data starts again too (ADR 0227). Every change reads the saved data first, so two tabs do not overwrite each other. The 25 sample invoices keep fixed ids (ADR 0215); ids of emitted invoices stay random.
+- **S6** — A notice in the login only (Decision 2, ADR 0216), with the text of ADR 0228: "Demo con datos simulados. Lo que crees se guarda solo en este navegador y se borra a los 7 días. No uses datos reales."
 - **S7** — GitHub Actions: lint, typecheck and test on every push; Chromium E2E on every PR (Decision 3, ADR 0217). Firefox and WebKit stay local.
 - **S8** — Lighthouse 90 or more in the four categories, mobile and desktop, for login, Facturas and Nueva factura; measured by hand on the published URL, with the report saved (Decision 4, ADR 0218). If mobile performance stays below 90, bring the data to Ronald.
 - **S9** — `README.md` in Spanish and `README.en.md` in English, linked to each other (Decision 6, ADR 0220). Brief AI section: Ronald decides, Claude Code writes the code, link to ADR 0002 (Decision 5, ADR 0219).
@@ -35,11 +35,18 @@ Out of scope: Redis, custom domain, real API, Lighthouse in CI.
 | T3 | GitHub Actions workflow: checks on push, Chromium E2E on PR | S3, S7 | 30 min | T1 | inline | done | 4c0f7bd |
 | T4 | Design the demo notice in the login | S6 | 15 min | T1 | inline | done | 9b8f401 |
 | T5 | Demo notice in the login + E2E | S6 | 25 min | T4 | inline | done | 8c78d41 |
-| T6 | Connect Vercel and check the demo flow on the PR preview | S1, S3 | 40 min | T2, T3, T5 | inline + Ronald | in progress | |
+| T6 | Connect Vercel and check the demo flow on the PR preview | S1, S3 | 40 min | T2, T3, T5, T11–T13 | inline + Ronald | in progress | |
+| T11 | Keep the demo data in localStorage, with tests | S5 | 45 min | T6 (measured) | worker | in progress | |
+| T12 | Connect the screens, delete the routes and adapt the E2E tests | S3, S5 | 60 min | T11 | worker | pending | |
+| T13 | Change the notice text in the design, the login and its test | S6 | 15 min | — | inline | pending | |
 | T7 | Lighthouse on the three pages and fixes | S3, S8 | 60 min | T6 | inline | pending | |
 | T8 | Record the demo GIF with a Playwright script | S10 | 40 min | T5 | inline | pending | |
 | T9 | README in Spanish and English | S2, S9 | 40 min | T7, T8 | inline | pending | |
 | T10 | Publish: merge, check production and final Lighthouse | S1, S3, S4 | 30 min | T9 | inline + Ronald | pending | |
+
+Order: T11, T12 and T13 go before closing T6. T6 closes when the same 11 visits on the PR preview lose no invoice.
+
+E2E tests (T12): the failures and slow answers they simulate with `page.route` go through a hook that exists only in development (`import.meta.dev`), so it never reaches the published build.
 
 Notes for T6, T7 and T10:
 
@@ -56,3 +63,5 @@ Notes for T6, T7 and T10:
 - **L6** (2026-12-22) — T4: boards in `design/aviso-demo-login/`, local also for the next stories (ADR 0224). Ronald chose A, `01-alerta.html` (phone `03-alerta-movil.html`, light mode `04-alerta-claro.html`); `02-texto.html` is the alternative. The alert is neutral with a yellow icon: yellow text on its own tint gives about 3.5:1 in light mode, below AA. The "Vista previa" modal already uses that yellow alert (title about 4.1:1, calculated): measure and fix it in T7.
 - **L7** (2026-12-22) — T5: the notice is in `LoginForm.vue`, with an E2E seen red first; the 15 Chromium login tests, lint, typecheck and 1,049 unit tests pass, and the screen matches the boards. One unit run failed with a 5 s timeout in `tailwind-lint.test.ts`: its first test also loaded the ESLint config. That load is now in a `beforeAll` with its own limit, because a slow CI runner could hit it too. `format:check` already failed on 24 files before this task; it is not part of the CI checks (ADR 0217).
 - **L8** (2026-12-22) — T6, first run on GitHub (PR #11, `81c6719`): Checks passed in 57 s and the Chromium E2E in 8 min 40 s, far from the 35 min limit. The Vercel build also passes in a clean clone (`VERCEL=1`, Node 26). An independent check left two notes, fixed after it: the comment about traces in `e2e.yml` and the exact text in the E2E of the notice.
+- **L9** (2026-12-23) — T6: Ronald connected Vercel; `https://ecf-rd.vercel.app` serves `main`. `ad6e05d` pushed: Checks and Chromium E2E pass on PR #11. The demo flow reaches "Aceptado" on production, but in 6 of 11 full visits the new invoice was then missing from the list or answered 404 (2 of 5 with one visitor, 4 of 6 with two at once): each Vercel instance has its own memory, and two visits got the same e-NCF. Ronald's decision (ADR 0225): "Que sea LS porque solo es para demo". S5, S6 and the tasks change once he approves the new plan. The PR preview is not checked yet.
+- **L10** (2026-12-23) — Plan change approved by Ronald ("Si"): new S5 and S6, tasks T11–T13. His decisions, one at a time: one `apps/web/demo/` folder and delete the server routes (ADR 0226); 7 days, then start again (ADR 0227); notice with the 7-day term (ADR 0228).
