@@ -56,6 +56,14 @@ test.describe('login page', () => {
     expect(bodyBox!.y + bodyBox!.height).toBeLessThanOrEqual(buttonBox!.y)
   })
 
+  // S8 of the same document: without it, Lighthouse's SEO score stays below the goal.
+  test('has a description for search engines', async ({ page }) => {
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      'content',
+      'Demo para emitir y gestionar facturas electrónicas (e-CF) en República Dominicana, con datos simulados.',
+    )
+  })
+
   test('an empty form shows an error under each field (S2)', async ({
     page,
   }) => {
