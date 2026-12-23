@@ -62,13 +62,13 @@ Cada decisión queda en un ADR con las opciones consideradas y su porqué. Está
 - GitHub Actions ejecuta lint, tipos y tests en cada push, y las pruebas en Chromium en cada PR.
 - Las reglas fiscales citan su fuente en la [documentación de la DGII](docs/dgii/) y tienen tests.
 
-Rendimiento en Lighthouse, medido el 23 de diciembre de 2026 (mediana de cinco pasadas). Accesibilidad y buenas prácticas dan 100 en las tres pantallas.
+Rendimiento en Lighthouse de la versión publicada, medido el 23 de diciembre de 2026 (mediana de cinco pasadas). Accesibilidad, buenas prácticas y SEO dan 100 en las tres pantallas.
 
 | Pantalla | Móvil | Escritorio |
 |---|---|---|
 | Login | 94 | 100 |
-| Nueva factura | 75 | 99 |
-| Facturas | 63 | 93 |
+| Nueva factura | 75 | 95 |
+| Facturas | 69 | 97 |
 
 En móvil, Facturas y Nueva factura quedan por debajo de 90. En Facturas influye que los datos están en el navegador y el servidor no puede enviar la lista ya dibujada; se volverán a medir con la API. [Detalle de las mediciones](docs/lighthouse.md).
 
