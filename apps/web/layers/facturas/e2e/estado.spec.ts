@@ -1,11 +1,12 @@
 /**
  * The estado of an e-CF in its detail (`odd/tasks/estado-de-cada-e-cf.md` S1, S2, S7–S10; approved design).
- * The first test uses the mock API as it is; the others answer through Playwright, so each estado and each
+ * The first test uses the demo as it is; the others answer with `routeDemo`, so each estado and each
  * failure can be shown, and Playwright's clock skips the 2, 4, 8 and 16 s waits.
  */
 import type { Page } from '@playwright/test'
 import { expect, test } from '@nuxt/test-utils/playwright'
 import type { Invoice } from '@ecf/shared'
+import { routeDemo } from '../../../playwright/demo'
 import { signIn } from '../../../playwright/sign-in'
 import { emittedInvoice } from '../app/facturas/fixtures'
 
@@ -25,10 +26,10 @@ async function answer(
   estado: () => Answer | Promise<Answer>,
 ) {
   const queries = { count: 0 }
-  await page.route(`**/api/facturas/${shown.id}`, (route) =>
+  await routeDemo(page, `**/api/facturas/${shown.id}`, (route) =>
     route.fulfill({ json: shown }),
   )
-  await page.route(`**/api/facturas/${shown.id}/estado`, async (route) => {
+  await routeDemo(page, `**/api/facturas/${shown.id}/estado`, async (route) => {
     queries.count++
     return route.fulfill(await estado())
   })

@@ -3,31 +3,37 @@
  * Written RED first: each test names the spec or ADR it proves.
  * The texts come from the approved design (T2, canvas v122).
  *
- * The emit tests add invoices to the mock of the same dev server, so these tests do not use its state: the
- * list route is answered here by a fresh store with the 25 seed invoices (S14), with the mock's real rules.
+ * The list is answered here, without the demo's delay or its saved data, by a fresh store with the
+ * 25 seed invoices (S14) and the demo's real rules.
  */
-import type { Page, Route } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { expect, test } from '@nuxt/test-utils/playwright'
 import { todayInSantoDomingo } from '@ecf/shared'
 import type { InvoiceListItem } from '@ecf/shared'
+import {
+  routeDemo,
+  unrouteDemo,
+  type DemoRoute,
+} from '../../../playwright/demo'
 import { signIn } from '../../../playwright/sign-in'
-import { SEED_CLIENTES } from '../../../server/utils/clientes-seed'
-import { clientesStore } from '../../../server/utils/clientes-store'
-import { facturasSeed } from '../../../server/utils/facturas-seed'
-import { createFacturasStore } from '../../../server/utils/facturas-store'
-import { serviciosStore } from '../../../server/utils/servicios-store'
+import { SEED_CLIENTES } from '../../../demo/clientes-seed'
+import { createClientesStore } from '../../../demo/clientes-store'
+import { facturasSeed } from '../../../demo/facturas-seed'
+import { createFacturasStore } from '../../../demo/facturas-store'
+import { SEED_SERVICIOS } from '../../../demo/servicios-seed'
+import { createServiciosStore } from '../../../demo/servicios-store'
 
 const today = todayInSantoDomingo()
 const store = createFacturasStore({
-  clientes: clientesStore,
-  servicios: serviciosStore,
+  clientes: createClientesStore(SEED_CLIENTES),
+  servicios: createServiciosStore(SEED_SERVICIOS),
   sequenceAuthorizedOn: today,
   seed: facturasSeed(today),
 })
 
 const isList = (url: URL) => url.pathname === '/api/facturas'
 
-/** The query as the server reads it: a repeated parameter is a list. */
+/** The query as the store reads it: a repeated parameter is a list. */
 function queryOf(url: string): Record<string, string | string[]> {
   const params = new URL(url).searchParams
   return Object.fromEntries(
@@ -42,16 +48,16 @@ function queryOf(url: string): Record<string, string | string[]> {
 const seedItems = (page = 1): InvoiceListItem[] =>
   store.list({ page: String(page) }).body.items
 
-const answerSeed = (route: Route) =>
+const answerSeed = (route: DemoRoute) =>
   route.request().method() === 'GET'
     ? route.fulfill({ json: store.list(queryOf(route.request().url())).body })
     : route.fallback()
 
 test.beforeEach(async ({ context, baseURL, page }) => {
   await signIn(context, baseURL)
-  await page.route(isList, answerSeed)
-  // Opening an invoice of this store: the dev server's mock does not know its ids.
-  await page.route('**/api/facturas/*', (route) => {
+  await routeDemo(page, isList, answerSeed)
+  // Opening an invoice answers from the same store as the list.
+  await routeDemo(page, '**/api/facturas/*', (route) => {
     const id = new URL(route.request().url()).pathname.split('/').pop()!
     const { status, body } = store.get(id)
     return route.fulfill({ status, json: body })
@@ -72,7 +78,7 @@ const loadingRegion = (page: Page) =>
 async function holdList(page: Page) {
   let release: () => void = () => {}
   const released = new Promise<void>((resolve) => (release = resolve))
-  await page.route(isList, async (route) => {
+  await routeDemo(page, isList, async (route) => {
     await released
     await route.fallback() // the seed answer of `beforeEach`
   })
@@ -196,8 +202,9 @@ test.describe('desktop', () => {
     // Every request of the list from here on: opening an invoice must not ask for the list again.
     await expect(rows(page)).toHaveCount(10)
     let calls = 0
-    page.on('request', (request) => {
-      if (isList(new URL(request.url()))) calls++
+    await routeDemo(page, isList, async (route) => {
+      calls++
+      await route.fallback()
     })
 
     await rows(page).filter({ hasText: item.encf }).click()
@@ -261,7 +268,7 @@ test.describe('desktop', () => {
     page,
     goto,
   }) => {
-    await page.route(isList, (route) =>
+    await routeDemo(page, isList, (route) =>
       route.fulfill({ json: { items: [], total: 0, totalUnfiltered: 0 } }),
     )
     await goto('/facturas', { waitUntil: 'hydration' })
@@ -321,9 +328,9 @@ test.describe('desktop', () => {
     page,
     goto,
   }) => {
-    const failing = (route: Route) =>
+    const failing = (route: DemoRoute) =>
       route.fulfill({ status: 500, json: { message: 'boom' } })
-    await page.route(isList, failing)
+    await routeDemo(page, isList, failing)
     await goto('/facturas', { waitUntil: 'hydration' })
 
     const alert = page.getByRole('alert')
@@ -333,19 +340,19 @@ test.describe('desktop', () => {
     )
     await expect(page.getByRole('table')).toHaveCount(0)
 
-    await page.unroute(isList, failing)
+    await unrouteDemo(page, isList, failing)
     await alert.getByRole('button', { name: 'Reintentar' }).click()
 
     await expect(rows(page)).toHaveCount(10)
     await expect(page.getByRole('alert')).toHaveCount(0)
   })
 
-  // The real mock route, not the answer of beforeEach: GET /api/facturas end to end.
-  test('the real mock route answers the first page (S4, S14)', async ({
+  // The demo itself, not the answer of beforeEach: GET /api/facturas end to end.
+  test('the demo itself answers the first page (S4, S14)', async ({
     page,
     goto,
   }) => {
-    await page.unroute(isList, answerSeed)
+    await unrouteDemo(page, isList, answerSeed)
     await goto('/facturas', { waitUntil: 'hydration' })
 
     await expect(page.getByText(/^\d+ facturas$/)).toBeVisible()

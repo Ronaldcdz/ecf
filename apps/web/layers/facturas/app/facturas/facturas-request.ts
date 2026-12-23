@@ -16,6 +16,7 @@ import type {
   InvoiceStatusAnswer,
   ValidationErrors,
 } from '@ecf/shared'
+import { demoFetcher } from '../../../../demo/demo-fetcher'
 import { toRouteQuery } from './invoice-list-query'
 
 export type FacturasErrorKind = 'validation' | 'not-found' | 'unknown'
@@ -54,7 +55,7 @@ export type Fetcher = (
   },
 ) => Promise<unknown>
 
-const nuxtFetcher: Fetcher = (url, options) => $fetch(url, options)
+const defaultFetcher: Fetcher = demoFetcher
 
 // Copied from the servicios client on purpose: a layer does not import another layer's files.
 function answerOf(
@@ -69,7 +70,7 @@ function answerOf(
 /** "Emitir": 201 gives the emitted invoice; 400 the messages of each field (`lines.0.quantity` for a line). */
 export async function emitFactura(
   input: InvoiceInput,
-  fetcher: Fetcher = nuxtFetcher,
+  fetcher: Fetcher = defaultFetcher,
 ): Promise<Invoice> {
   let answer: unknown
   try {
@@ -97,7 +98,7 @@ export async function emitFactura(
 /** One emitted invoice; 404 gives the message of the route. */
 export async function getFactura(
   id: string,
-  fetcher: Fetcher = nuxtFetcher,
+  fetcher: Fetcher = defaultFetcher,
 ): Promise<Invoice> {
   let answer: unknown
   try {
@@ -123,7 +124,7 @@ export async function getFactura(
 /** One page of the list (listado S4; ADR 0158): the filters and the page go as query params, as in the URL. */
 export async function listFacturas(
   query: InvoiceListQuery,
-  fetcher: Fetcher = nuxtFetcher,
+  fetcher: Fetcher = defaultFetcher,
 ): Promise<InvoiceList> {
   let answer: unknown
   try {
@@ -143,7 +144,7 @@ export async function listFacturas(
 /** What the DGII answered about one invoice (estado S5; ADR 0190). */
 export async function getInvoiceStatus(
   id: string,
-  fetcher: Fetcher = nuxtFetcher,
+  fetcher: Fetcher = defaultFetcher,
 ): Promise<InvoiceStatusAnswer> {
   let answer: unknown
   try {

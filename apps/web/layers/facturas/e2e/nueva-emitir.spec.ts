@@ -1,12 +1,13 @@
 /**
  * "Emitir factura" and the emitted invoice page (T9 of `odd/tasks/crear-factura-31-32.md`: S3, S5, S15;
- * approved design "Factura emitida"). Emitting goes through the mock API, which assigns the e-NCF; the error
- * cases answer through Playwright.
+ * approved design "Factura emitida"). Emitting goes through the demo, which assigns the e-NCF; the error
+ * cases answer with `routeDemo`.
  */
 import type { Page } from '@playwright/test'
 import { expect, test } from '@nuxt/test-utils/playwright'
+import { routeDemo } from '../../../playwright/demo'
 import { signIn } from '../../../playwright/sign-in'
-import { SEED_CLIENTES } from '../../../server/utils/clientes-seed'
+import { SEED_CLIENTES } from '../../../demo/clientes-seed'
 
 const FIRST = SEED_CLIENTES[0]!
 const MISSING_ID = '00000000-0000-4000-9000-00000000dead'
@@ -69,9 +70,27 @@ test('emits a 32 with no client: the sheet has no buyer and no sequence expiry (
   await expect(page.getByRole('navigation', { name: 'Ruta' }).getByRole('heading', { level: 1 })).toHaveText(/^E32\d{10}$/)
 })
 
+test('an emitted invoice is still there after reloading, on its page and in the list (publicar-demo-mvp S5)', async ({ page, goto }) => {
+  await goto('/facturas/nueva', { waitUntil: 'hydration' })
+  await chooseClient(page)
+  await typeLine(page)
+  await emit(page)
+
+  await expect(page).toHaveURL(/\/facturas\/[0-9a-f-]{36}$/)
+  const heading = page.getByRole('navigation', { name: 'Ruta' }).getByRole('heading', { level: 1 })
+  await expect(heading).toHaveText(/^E31\d{10}$/)
+  const encf = (await heading.textContent())!.trim()
+
+  await page.reload()
+  await expect(heading).toHaveText(encf)
+
+  await goto('/facturas', { waitUntil: 'hydration' })
+  await expect(page.getByRole('row').filter({ hasText: encf })).toContainText(FIRST.businessName)
+})
+
 test('does not send an invalid invoice: the client is missing on 31 and a line has no price (S3)', async ({ page, goto }) => {
   let posts = 0
-  await page.route('**/api/facturas', (route) => {
+  await routeDemo(page, '**/api/facturas', (route) => {
     posts++
     return route.continue()
   })
@@ -87,7 +106,7 @@ test('does not send an invalid invoice: the client is missing on 31 and a line h
 })
 
 test('shows the server error in the panel and keeps the invoice', async ({ page, goto }) => {
-  await page.route('**/api/facturas', (route) => route.fulfill({ status: 500, json: {} }))
+  await routeDemo(page, '**/api/facturas', (route) => route.fulfill({ status: 500, json: {} }))
   await goto('/facturas/nueva', { waitUntil: 'hydration' })
   await chooseClient(page)
   await typeLine(page)
@@ -107,7 +126,7 @@ test('an invoice that does not exist shows its message and a way back (S15)', as
 
 test('a load error offers "Reintentar", which loads the invoice (S15)', async ({ page, goto }) => {
   let fail = true
-  await page.route(`**/api/facturas/${MISSING_ID}`, (route) =>
+  await routeDemo(page, `**/api/facturas/${MISSING_ID}`, (route) =>
     fail ? route.fulfill({ status: 500, json: {} }) : route.continue(),
   )
   await goto(`/facturas/${MISSING_ID}`, { waitUntil: 'hydration' })

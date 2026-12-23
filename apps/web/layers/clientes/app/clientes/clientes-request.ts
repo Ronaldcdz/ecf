@@ -8,6 +8,7 @@ import {
   validationErrorsSchema,
 } from '@ecf/shared'
 import type { Cliente, ClienteInput, ValidationErrors } from '@ecf/shared'
+import { demoFetcher } from '../../../../demo/demo-fetcher'
 
 export type ClientesErrorKind = 'validation' | 'not-found' | 'unknown'
 
@@ -31,7 +32,7 @@ export type Fetcher = (
   options: { method: 'GET' | 'POST' | 'PUT'; body?: ClienteInput },
 ) => Promise<unknown>
 
-const nuxtFetcher: Fetcher = (url, options) => $fetch(url, options)
+const defaultFetcher: Fetcher = demoFetcher
 
 // Copied from the auth layer's client on purpose: a layer does not import another layer's files.
 function answerOf(
@@ -86,7 +87,7 @@ async function save(
 }
 
 export async function listClientes(
-  fetcher: Fetcher = nuxtFetcher,
+  fetcher: Fetcher = defaultFetcher,
 ): Promise<Cliente[]> {
   let answer: unknown
   try {
@@ -102,7 +103,7 @@ export async function listClientes(
 
 export function createCliente(
   input: ClienteInput,
-  fetcher: Fetcher = nuxtFetcher,
+  fetcher: Fetcher = defaultFetcher,
 ): Promise<Cliente> {
   return save('/api/clientes', 'POST', input, fetcher)
 }
@@ -110,7 +111,7 @@ export function createCliente(
 export function updateCliente(
   id: string,
   input: ClienteInput,
-  fetcher: Fetcher = nuxtFetcher,
+  fetcher: Fetcher = defaultFetcher,
 ): Promise<Cliente> {
   return save(`/api/clientes/${id}`, 'PUT', input, fetcher)
 }

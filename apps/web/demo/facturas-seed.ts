@@ -3,7 +3,7 @@ import { SEED_CLIENTES } from './clientes-seed'
 
 /** One sample invoice: what "Nueva factura" would send, plus the estado the DGII gave it. */
 export interface FacturaSeed {
-  /** Fixed, so a link to a sample invoice still works after the server restarts (ADR 0215). */
+  /** Fixed, so a link to a sample invoice still works after the sample data starts again (ADR 0215). */
   id: string
   input: InvoiceInput
   status: InvoiceStatus

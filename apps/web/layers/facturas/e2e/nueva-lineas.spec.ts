@@ -1,18 +1,19 @@
 /**
  * The lines editor and the totals panel of "Nueva factura" (T8 of `odd/tasks/crear-factura-31-32.md`:
  * S1, S2, S4, S9–S11; ADRs 0048, 0051, 0056, 0143, 0144, 0152, 0155, 0156). The client and service lists are
- * answered through Playwright, so the tests do not depend on the mock.
+ * answered with `routeDemo`, so the tests do not depend on the demo's data.
  */
 import type { Page } from '@playwright/test'
 import { expect, test } from '@nuxt/test-utils/playwright'
+import { routeDemo } from '../../../playwright/demo'
 import { signIn } from '../../../playwright/sign-in'
-import { SEED_CLIENTES } from '../../../server/utils/clientes-seed'
-import { SEED_SERVICIOS } from '../../../server/utils/servicios-seed'
+import { SEED_CLIENTES } from '../../../demo/clientes-seed'
+import { SEED_SERVICIOS } from '../../../demo/servicios-seed'
 
 test.beforeEach(async ({ context, baseURL, page }) => {
   await signIn(context, baseURL)
-  await page.route('**/api/clientes', (route) => route.fulfill({ json: SEED_CLIENTES }))
-  await page.route('**/api/servicios', (route) => route.fulfill({ json: SEED_SERVICIOS }))
+  await routeDemo(page, '**/api/clientes', (route) => route.fulfill({ json: SEED_CLIENTES }))
+  await routeDemo(page, '**/api/servicios', (route) => route.fulfill({ json: SEED_SERVICIOS }))
 })
 
 const rows = (page: Page) => page.getByRole('table', { name: 'Líneas de la factura' }).locator('tbody tr')

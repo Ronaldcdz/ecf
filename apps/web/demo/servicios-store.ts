@@ -1,6 +1,6 @@
 // The list behind the demo's /api/servicios answers (S13, ADR 0131).
 // Same shape as `clientes-store`: the rules live in plain functions, so Vitest tests them
-// without starting the server; the route files only read the body and set the status.
+// without starting anything; `demo-fetcher` routes each call here.
 import {
   servicioInputSchema,
   sortServicios,

@@ -1,6 +1,6 @@
 // The list behind the demo's /api/clientes answers (S12, S13, ADR 0098).
 // The rules live in plain functions, like `loginAttempt`, so Vitest tests them without
-// starting the server; the route files only read the body and set the status.
+// starting anything; `demo-fetcher` routes each call here.
 import {
   clienteInputSchema,
   duplicateDocumentErrors,

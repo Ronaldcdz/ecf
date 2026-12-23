@@ -5,16 +5,17 @@
  */
 import type { Page } from '@playwright/test'
 import { expect, test } from '@nuxt/test-utils/playwright'
+import { routeDemo } from '../../../playwright/demo'
 import { signIn } from '../../../playwright/sign-in'
-import { SEED_CLIENTES } from '../../../server/utils/clientes-seed'
-import { SEED_SERVICIOS } from '../../../server/utils/servicios-seed'
+import { SEED_CLIENTES } from '../../../demo/clientes-seed'
+import { SEED_SERVICIOS } from '../../../demo/servicios-seed'
 
 const FIRST = SEED_CLIENTES[0]!
 
 test.beforeEach(async ({ context, baseURL, page }) => {
   await signIn(context, baseURL)
-  await page.route('**/api/clientes', (route) => route.fulfill({ json: SEED_CLIENTES }))
-  await page.route('**/api/servicios', (route) => route.fulfill({ json: SEED_SERVICIOS }))
+  await routeDemo(page, '**/api/clientes', (route) => route.fulfill({ json: SEED_CLIENTES }))
+  await routeDemo(page, '**/api/servicios', (route) => route.fulfill({ json: SEED_SERVICIOS }))
   // `window.print()` would block the headless browser; count the calls instead.
   await page.addInitScript(() => {
     const counter = { calls: 0 }

@@ -1,7 +1,7 @@
 # 0098 — Mock en memoria con 20 clientes de ejemplo
 
 - **Fecha:** 2026-11-26
-- **Estado:** aceptada
+- **Estado:** aceptada; dónde se guardan los datos fue sustituido por [0225](0225-datos-de-la-demo-en-localstorage.md)
 - **Decidido por:** Ronald Cadiz
 - **Referencias:** `odd/tasks/gestion-de-clientes.md` (S13, Decisión 11); [0097](0097-un-solo-esquema-para-crear-y-editar.md); tarea de Notion "T1 Register decisions as ADRs"
 

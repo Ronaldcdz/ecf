@@ -6,6 +6,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from '@nuxt/test-utils/playwright'
 import type { Invoice } from '@ecf/shared'
+import { routeDemo } from '../../../playwright/demo'
 import { signIn } from '../../../playwright/sign-in'
 import { emittedInvoice } from '../app/facturas/fixtures'
 
@@ -31,7 +32,7 @@ const printButton = (page: Page) => page.getByRole('button', { name: 'Imprimir' 
 /** Answers the invoice with a final estado, so the page asks nothing else. */
 async function answer(page: Page, overrides: Partial<Invoice> = {}) {
   const invoice = emittedInvoice({ status: 'aceptado', ...overrides })
-  await page.route(`**/api/facturas/${invoice.id}`, (route) => route.fulfill({ json: invoice }))
+  await routeDemo(page, `**/api/facturas/${invoice.id}`, (route) => route.fulfill({ json: invoice }))
   return invoice
 }
 

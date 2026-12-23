@@ -1,11 +1,14 @@
 // The demo's backend in the browser: the one entry point the request modules of the three layers
-// can use as their fetcher instead of `$fetch` (ADR 0226). Same paths, methods, query, body,
-// answers and delay as the mock routes it replaces.
+// use as their fetcher instead of `$fetch` (ADR 0226). Same paths, methods, query, body,
+// statuses and answers as the API of Phase 3, after a simulated delay. Browser only: on the
+// server every visitor would share one copy of the data.
 import { simulateClientesDelay } from './clientes-delay'
 import { createDemoDatabase } from './demo-database'
 import type { DemoStorage, DemoStores } from './demo-database'
 import { simulateFacturasDelay } from './facturas-delay'
 import { simulateServiciosDelay } from './servicios-delay'
+import { SIMULATION_HOOK } from './simulation'
+import type { SimulationHook } from './simulation'
 
 export interface DemoRequest {
   method: 'GET' | 'POST' | 'PUT'
@@ -93,6 +96,22 @@ function facturasRoute(
   }
 }
 
+function simulationHook(): SimulationHook | undefined {
+  if (typeof window === 'undefined') return undefined
+  return (window as unknown as Record<string, SimulationHook | undefined>)[
+    SIMULATION_HOOK
+  ]
+}
+
+function withQuery(url: string, query: DemoRequest['query'] = {}): string {
+  const params = new URLSearchParams(
+    Object.entries(query).flatMap(([key, value]) =>
+      [value].flat().map((one): [string, string] => [key, one]),
+    ),
+  ).toString()
+  return params ? `${url}?${params}` : url
+}
+
 // The value as it would arrive over HTTP, so nothing is shared with the caller.
 const overTheWire = (value: unknown): unknown =>
   value === undefined ? undefined : JSON.parse(JSON.stringify(value))
@@ -105,6 +124,20 @@ export function createDemoFetcher({
   const database = createDemoDatabase({ storage, now })
 
   return async (url, options) => {
+    // Development only: the build sets `import.meta.dev` to false and drops the hook.
+    if (import.meta.dev) {
+      const simulated = await simulationHook()?.({
+        method: options.method,
+        url: withQuery(url, options.query),
+      })
+      if (simulated) {
+        if (simulated.status >= 400) {
+          throw new DemoHttpError(simulated.status, simulated.json)
+        }
+        return simulated.json
+      }
+    }
+
     const [root, api, resource, id, action, ...rest] = url.split('/')
     const route =
       root === '' &&

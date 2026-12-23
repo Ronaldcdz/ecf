@@ -1,6 +1,7 @@
 /**
  * useInvoiceStatusPolling wires the real pieces (S7, S8): the shared invoice of `useFacturas`, the status
- * client and the toast. `useState`, `useToast` and `$fetch` are Nuxt globals the test replaces.
+ * client and the toast. `useState` and `useToast` are Nuxt globals the test replaces; the demo fetcher,
+ * which the status client calls, is a mocked module.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
@@ -10,7 +11,8 @@ import { useFacturas } from './useFacturas'
 import { useInvoiceStatusPolling } from './useInvoiceStatusPolling'
 
 const addToast = vi.fn()
-const fetch = vi.fn()
+const fetch = vi.hoisted(() => vi.fn())
+vi.mock('../../../../demo/demo-fetcher', () => ({ demoFetcher: fetch }))
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -20,7 +22,6 @@ beforeEach(() => {
     return store.get(key)
   })
   vi.stubGlobal('useToast', () => ({ add: addToast }))
-  vi.stubGlobal('$fetch', fetch)
   // Plain Vitest has no `window`: with it, the composable behaves as in the browser.
   vi.stubGlobal('window', {})
 })

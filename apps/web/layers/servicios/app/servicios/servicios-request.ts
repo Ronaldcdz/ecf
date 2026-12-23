@@ -8,6 +8,7 @@ import {
   validationErrorsSchema,
 } from '@ecf/shared'
 import type { Servicio, ServicioInput, ValidationErrors } from '@ecf/shared'
+import { demoFetcher } from '../../../../demo/demo-fetcher'
 
 export type ServiciosErrorKind = 'validation' | 'not-found' | 'unknown'
 
@@ -33,7 +34,7 @@ export type Fetcher = (
   options: { method: 'GET' | 'POST' | 'PUT'; body?: ServicioInput },
 ) => Promise<unknown>
 
-const nuxtFetcher: Fetcher = (url, options) => $fetch(url, options)
+const defaultFetcher: Fetcher = demoFetcher
 
 // Copied from the auth layer's client on purpose: a layer does not import another layer's files.
 function answerOf(
@@ -88,7 +89,7 @@ async function save(
 }
 
 export async function listServicios(
-  fetcher: Fetcher = nuxtFetcher,
+  fetcher: Fetcher = defaultFetcher,
 ): Promise<Servicio[]> {
   let answer: unknown
   try {
@@ -105,7 +106,7 @@ export async function listServicios(
 
 export function createServicio(
   input: ServicioInput,
-  fetcher: Fetcher = nuxtFetcher,
+  fetcher: Fetcher = defaultFetcher,
 ): Promise<Servicio> {
   return save('/api/servicios', 'POST', input, fetcher)
 }
@@ -113,7 +114,7 @@ export function createServicio(
 export function updateServicio(
   id: string,
   input: ServicioInput,
-  fetcher: Fetcher = nuxtFetcher,
+  fetcher: Fetcher = defaultFetcher,
 ): Promise<Servicio> {
   // Encoded so an id with '/' or '?' cannot point the request at another route.
   return save(`/api/servicios/${encodeURIComponent(id)}`, 'PUT', input, fetcher)

@@ -1,6 +1,6 @@
 // The invoices behind the demo's /api/facturas answers (crear-factura S11, S14; listado S4–S9, S14).
 // Same shape as `servicios-store`: the rules live in plain functions, so Vitest tests them
-// without starting the server; the route files only read the body and set the status.
+// without starting anything; `demo-fetcher` routes each call here.
 import {
   formatEncf,
   fromCents,
@@ -56,7 +56,7 @@ export interface FacturasStore {
   get(id: string): FacturasGetResult
   /** The DGII's answer (ADR 0190); asking is what resolves an "en proceso" invoice in the mock. */
   statusOf(id: string): FacturasStatusResult
-  /** `query` is the URL query as the route reads it; invalid values are ignored (ADR 0166). */
+  /** `query` is the URL query (a repeated parameter is a list); invalid values are ignored (ADR 0166). */
   list(query: unknown): FacturasListResult
 }
 

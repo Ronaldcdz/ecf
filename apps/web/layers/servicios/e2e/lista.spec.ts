@@ -1,29 +1,32 @@
 /**
  * The services list page (T7 of `odd/tasks/gestion-de-servicios.md`: S1, S12, S14).
  * Written RED first: each test names the spec or ADR it proves.
- * The texts come from the approved design (T2, canvas v108). The mock API answers the 20 seed
- * services (S13) after 600 ms; where a test needs another answer, it replaces the response of
- * `GET /api/servicios` with Playwright's `page.route`.
+ * The texts come from the approved design (T2, canvas v108). The demo answers the 20 seed
+ * services (S13) after 600 ms; where a test needs another answer, it replaces the answer of
+ * `GET /api/servicios` with `routeDemo`.
  */
-import type { Page, Route } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { expect, test } from '@nuxt/test-utils/playwright'
+import {
+  routeDemo,
+  unrouteDemo,
+  type DemoRoute,
+} from '../../../playwright/demo'
 import { signIn } from '../../../playwright/sign-in'
-import { SEED_SERVICIOS } from '../../../server/utils/servicios-seed'
+import { SEED_SERVICIOS } from '../../../demo/servicios-seed'
 
 const LIST_URL = '**/api/servicios'
 
-// The mock keeps its services in memory while the dev server runs, and the modal tests (T8)
-// create and edit services on that same server. So these tests do not depend on the mock's
-// state: the list route answers the seed through Playwright, and a test that needs another
-// answer registers its own route, which Playwright tries first.
-const answerSeed = (route: Route) =>
+// The list is answered with the seed here, without the demo's delay or its saved data.
+// A test that needs another answer registers its own handler, which is tried first.
+const answerSeed = (route: DemoRoute) =>
   route.request().method() === 'GET'
     ? route.fulfill({ json: SEED_SERVICIOS })
     : route.fallback()
 
 test.beforeEach(async ({ context, baseURL, page }) => {
   await signIn(context, baseURL)
-  await page.route(LIST_URL, answerSeed)
+  await routeDemo(page, LIST_URL, answerSeed)
 })
 
 // Only the rows of services: `UTable` also renders an empty decorative row, and the header row has no cells.
@@ -41,7 +44,7 @@ const editButtons = (page: Page) =>
 function holdList(page: Page) {
   let release: () => void = () => {}
   const released = new Promise<void>((resolve) => (release = resolve))
-  const ready = page.route(LIST_URL, async (route: Route) => {
+  const ready = routeDemo(page, LIST_URL, async (route: DemoRoute) => {
     await released
     await route.fallback() // the seed answer of `beforeEach`
   })
@@ -180,7 +183,7 @@ test.describe('desktop', () => {
     page,
     goto,
   }) => {
-    await page.route(LIST_URL, (route) => route.fulfill({ json: [] }))
+    await routeDemo(page, LIST_URL, (route) => route.fulfill({ json: [] }))
     await goto('/servicios', { waitUntil: 'hydration' })
 
     await expect(page.getByText('Aún no tienes servicios')).toBeVisible()
@@ -200,9 +203,9 @@ test.describe('desktop', () => {
     page,
     goto,
   }) => {
-    const failing = (route: Route) =>
+    const failing = (route: DemoRoute) =>
       route.fulfill({ status: 500, json: { message: 'boom' } })
-    await page.route(LIST_URL, failing)
+    await routeDemo(page, LIST_URL, failing)
     await goto('/servicios', { waitUntil: 'hydration' })
 
     const alert = page.getByRole('alert')
@@ -213,7 +216,7 @@ test.describe('desktop', () => {
     await expect(page.getByRole('table')).toHaveCount(0)
 
     // The server comes back: the same page, with no reload, shows the list.
-    await page.unroute(LIST_URL, failing)
+    await unrouteDemo(page, LIST_URL, failing)
     await alert.getByRole('button', { name: 'Reintentar' }).click()
 
     await expect(page.getByRole('table')).toBeVisible()
@@ -225,14 +228,11 @@ test.describe('desktop', () => {
     page,
     goto,
   }) => {
-    // Every GET of the list the page sends, counted when it leaves the browser.
+    // Every GET of the list the app makes, counted when it asks the demo.
     let calls = 0
-    page.on('request', (request) => {
-      if (
-        request.method() === 'GET' &&
-        new URL(request.url()).pathname === '/api/servicios'
-      )
-        calls++
+    await routeDemo(page, LIST_URL, async (route) => {
+      if (route.request().method() === 'GET') calls++
+      await route.fallback() // the seed answer of `beforeEach`
     })
     await goto('/servicios', { waitUntil: 'hydration' })
     await expect(rows(page)).toHaveCount(20)
@@ -242,8 +242,8 @@ test.describe('desktop', () => {
     await page.getByRole('link', { name: 'Servicios', exact: true }).click()
     await expect(rows(page)).toHaveCount(20)
 
-    // The rows come back from the shared state at once, so they prove nothing about the network.
-    // The page is mounted now: give a second request a full second to leave, then count
+    // The rows come back from the shared state at once, so they prove nothing about the requests.
+    // The page is mounted now: give a second request a full second to be made, then count
     // (reviews R3-002 and R3-001 of T7). A fixed wait is the only way to check that something
     // does not happen.
     await page.waitForTimeout(1000)
@@ -267,13 +267,13 @@ test.describe('desktop', () => {
     await expect(firstEdit).toBeFocused()
   })
 
-  // The real mock route, not the seed answer of beforeEach: this also covers GET /api/servicios
+  // The demo itself, not the seed answer of beforeEach: this also covers GET /api/servicios
   // end to end (review R3-001 of T5).
-  test('the real mock route answers the 20 services, sorted, after its delay (S13)', async ({
+  test('the demo itself answers the 20 services, sorted, after its delay (S13)', async ({
     page,
     goto,
   }) => {
-    await page.unroute(LIST_URL, answerSeed)
+    await unrouteDemo(page, LIST_URL, answerSeed)
     await goto('/servicios', { waitUntil: 'hydration' })
 
     await expect(page.getByText(/^\d+ servicios?$/)).toBeVisible()

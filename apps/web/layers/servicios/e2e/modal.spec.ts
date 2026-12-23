@@ -3,13 +3,12 @@
  * S1, S2, S5-S9). Written RED first: each test names the spec or ADR it proves.
  * The texts come from the approved design (T2, canvas v108).
  *
- * These tests use the real mock API. It keeps its services in memory while the dev server runs,
- * and every test of this file shares that server, so each test uses its own names and creates
- * the services it needs to edit through the API. No test edits a seed service or depends on how
- * many services there are.
+ * These tests use the real demo data, kept in each test's own browser storage. Each test uses
+ * its own names, and saves in the demo the services it needs to edit.
  */
-import type { APIRequestContext, Locator, Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@nuxt/test-utils/playwright'
+import { routeDemo, seedDemo } from '../../../playwright/demo'
 import { signIn } from '../../../playwright/sign-in'
 
 test.beforeEach(async ({ context, baseURL }) => {
@@ -54,8 +53,8 @@ const dataRows = (page: Page) =>
   page.getByRole('row').filter({ has: page.getByRole('cell') })
 
 /**
- * Checks that the list shows `name` and is sorted A to Z (ADR 0130). The mock keeps the services
- * of earlier tests and runs, so a new row's exact position is not fixed; its order is (review R3-003).
+ * Checks that the list shows `name` and is sorted A to Z (ADR 0130), whatever the new row's
+ * exact position is (review R3-003).
  */
 async function expectListedInOrder(page: Page, name: string) {
   const names = page.getByTestId('servicio-name')
@@ -83,14 +82,10 @@ async function fillRequired(page: Page, name: string, price = '1500') {
   await priceInput(page).fill(price)
 }
 
-/** Creates a service through the API, so a test can edit it. */
-async function createViaApi(
-  request: APIRequestContext,
-  data: Record<string, unknown>,
-) {
-  const response = await request.post('/api/servicios', { data })
-  expect(response.status()).toBe(201)
-  return (await response.json()) as { id: string; name: string }
+/** Saves a service in the demo before the page loads, so a test can edit it. */
+async function createStored(page: Page, data: Record<string, unknown>) {
+  const result = await seedDemo(page, ({ servicios }) => servicios.create(data))
+  expect(result.status).toBe(201)
 }
 
 test.describe('desktop', () => {
@@ -322,7 +317,7 @@ test.describe('desktop', () => {
     goto,
   }) => {
     let listCalls = 0
-    await page.route('**/api/servicios', (route) => {
+    await routeDemo(page, '**/api/servicios', (route) => {
       if (route.request().method() === 'GET') listCalls++
       return route.fallback()
     })
@@ -360,7 +355,7 @@ test.describe('desktop', () => {
     page,
     goto,
   }) => {
-    await page.route('**/api/servicios', (route) =>
+    await routeDemo(page, '**/api/servicios', (route) =>
       route.request().method() === 'POST'
         ? route.fulfill({
             status: 400,
@@ -384,7 +379,7 @@ test.describe('desktop', () => {
     page,
     goto,
   }) => {
-    await page.route('**/api/servicios', (route) =>
+    await routeDemo(page, '**/api/servicios', (route) =>
       route.request().method() === 'POST'
         ? route.fulfill({ status: 400, json: { codigo: ['Desconocido.'] } })
         : route.fallback(),
@@ -407,7 +402,7 @@ test.describe('desktop', () => {
   }) => {
     let release: () => void = () => {}
     const released = new Promise<void>((resolve) => (release = resolve))
-    await page.route('**/api/servicios', async (route) => {
+    await routeDemo(page, '**/api/servicios', async (route) => {
       if (route.request().method() !== 'POST') return route.fallback()
       await released
       return route.fallback()
@@ -436,7 +431,7 @@ test.describe('desktop', () => {
     page,
     goto,
   }) => {
-    await page.route('**/api/servicios', (route) =>
+    await routeDemo(page, '**/api/servicios', (route) =>
       route.request().method() === 'POST'
         ? route.fulfill({ status: 500, json: { message: 'boom' } })
         : route.fallback(),
@@ -460,7 +455,7 @@ test.describe('desktop', () => {
     page,
     goto,
   }) => {
-    await page.route('**/api/servicios', (route) =>
+    await routeDemo(page, '**/api/servicios', (route) =>
       route.request().method() === 'GET'
         ? route.fulfill({ json: [] })
         : route.fallback(),
@@ -478,10 +473,9 @@ test.describe('desktop', () => {
     test('"Editar" opens the modal with the data of the service, the price as the design writes it (S1, S9)', async ({
       page,
       goto,
-      request,
     }) => {
       const name = `Consultoría edición ${unique()}`
-      await createViaApi(request, {
+      await createStored(page, {
         name,
         itemType: 'servicio',
         unitPrice: 2500,
@@ -507,12 +501,11 @@ test.describe('desktop', () => {
     test('saves the changes: the row changes and moves to its new A to Z place, and the toast names the new name (S1, ADR 0117)', async ({
       page,
       goto,
-      request,
     }) => {
       const tag = unique()
       const oldName = `Servicio cambio ${tag}`
       const newName = `Zzz cambiado ${tag}`
-      await createViaApi(request, {
+      await createStored(page, {
         name: oldName,
         itemType: 'servicio',
         unitPrice: 100,
@@ -584,10 +577,9 @@ test.describe('mobile', () => {
   test('tapping a card opens the modal to edit that service (ADR 0135)', async ({
     page,
     goto,
-    request,
   }) => {
     const name = `Tarjeta ${unique()}`
-    await createViaApi(request, {
+    await createStored(page, {
       name,
       itemType: 'bien',
       unitPrice: 50,

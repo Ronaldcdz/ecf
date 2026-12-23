@@ -5,7 +5,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from '@nuxt/test-utils/playwright'
 import { signIn } from '../../../playwright/sign-in'
-import { SEED_CLIENTES } from '../../../server/utils/clientes-seed'
+import { SEED_CLIENTES } from '../../../demo/clientes-seed'
 
 const FIRST = SEED_CLIENTES[0]!
 

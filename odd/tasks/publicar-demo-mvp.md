@@ -36,9 +36,9 @@ Out of scope: Redis, custom domain, real API, Lighthouse in CI.
 | T4 | Design the demo notice in the login | S6 | 15 min | T1 | inline | done | 9b8f401 |
 | T5 | Demo notice in the login + E2E | S6 | 25 min | T4 | inline | done | 8c78d41 |
 | T6 | Connect Vercel and check the demo flow on the PR preview | S1, S3 | 40 min | T2, T3, T5, T11–T13 | inline + Ronald | in progress | |
-| T11 | Keep the demo data in localStorage, with tests | S5 | 45 min | T6 (measured) | worker | in progress | |
-| T12 | Connect the screens, delete the routes and adapt the E2E tests | S3, S5 | 60 min | T11 | worker | pending | |
-| T13 | Change the notice text in the design, the login and its test | S6 | 15 min | — | inline | pending | |
+| T11 | Keep the demo data in localStorage, with tests | S5 | 45 min | T6 (measured) | worker | done | 6c08d4d |
+| T12 | Connect the screens, delete the routes and adapt the E2E tests | S3, S5 | 60 min | T11 | worker | in progress | |
+| T13 | Change the notice text in the design, the login and its test | S6 | 15 min | — | inline | done | aa74602 |
 | T7 | Lighthouse on the three pages and fixes | S3, S8 | 60 min | T6 | inline | pending | |
 | T8 | Record the demo GIF with a Playwright script | S10 | 40 min | T5 | inline | pending | |
 | T9 | README in Spanish and English | S2, S9 | 40 min | T7, T8 | inline | pending | |
@@ -65,3 +65,5 @@ Notes for T6, T7 and T10:
 - **L8** (2026-12-22) — T6, first run on GitHub (PR #11, `81c6719`): Checks passed in 57 s and the Chromium E2E in 8 min 40 s, far from the 35 min limit. The Vercel build also passes in a clean clone (`VERCEL=1`, Node 26). An independent check left two notes, fixed after it: the comment about traces in `e2e.yml` and the exact text in the E2E of the notice.
 - **L9** (2026-12-23) — T6: Ronald connected Vercel; `https://ecf-rd.vercel.app` serves `main`. `ad6e05d` pushed: Checks and Chromium E2E pass on PR #11. The demo flow reaches "Aceptado" on production, but in 6 of 11 full visits the new invoice was then missing from the list or answered 404 (2 of 5 with one visitor, 4 of 6 with two at once): each Vercel instance has its own memory, and two visits got the same e-NCF. Ronald's decision (ADR 0225): "Que sea LS porque solo es para demo". S5, S6 and the tasks change once he approves the new plan. The PR preview is not checked yet.
 - **L10** (2026-12-23) — Plan change approved by Ronald ("Si"): new S5 and S6, tasks T11–T13. His decisions, one at a time: one `apps/web/demo/` folder and delete the server routes (ADR 0226); 7 days, then start again (ADR 0227); notice with the 7-day term (ADR 0228).
+- **L11** (2026-12-23) — T11 and T13: one snapshot under `ecf:demo:v1`, read before every operation and saved only when it changed. New tests seen red first; lint, typecheck, 1,081 unit tests, the build and the 15 Chromium login tests pass. The login test checks again that the title sits above the text. Accepted limit: if the browser's storage is full, that tab goes on from memory and its next successful save replaces what other tabs saved.
+- **L12** (2026-12-23) — T12: the screens use the demo in the browser; the 10 routes and 9 files of `server/utils` are gone (the build has only the login route; the old paths redirect to the login), and the test hook is not in the build. On the local production build the same 11 visits (5 with one visitor, 3 rounds of two) lose no invoice; the Vercel preview is still to check in T6. lint, typecheck, 1,081 unit tests, 202 Chromium E2E and 69 Facturas E2E in Firefox pass (Firefox ran before the routes were deleted; WebKit not run). The new S5 E2E already passed before the change, because one dev server keeps its memory: it guards the behavior, it does not reproduce the Vercel fault.
