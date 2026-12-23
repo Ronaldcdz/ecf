@@ -87,7 +87,7 @@ function onSubmit(event: FormSubmitEvent<LoginData>) {
           variant="subtle"
           icon="i-lucide-triangle-alert"
           title="Demo con datos simulados"
-          description="Lo que crees puede borrarse y otros visitantes pueden verlo. No uses datos reales."
+          description="Lo que crees se guarda solo en este navegador y se borra a los 7 días. No uses datos reales."
           :ui="{ icon: 'text-warning' }"
         />
         <UButton

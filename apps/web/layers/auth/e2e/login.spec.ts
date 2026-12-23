@@ -38,19 +38,21 @@ test.describe('login page', () => {
     await expect(demoButton(page)).toBeVisible()
   })
 
-  // odd/tasks/publicar-demo-mvp.md S6 (ADR 0216): read before pressing the demo button.
+  // odd/tasks/publicar-demo-mvp.md S6 (ADRs 0216, 0228): read before pressing the demo button.
   test('warns that the demo data is simulated, above the demo button', async ({
     page,
   }) => {
     const title = page.getByText('Demo con datos simulados', { exact: true })
     const body = page.getByText(
-      'Lo que crees puede borrarse y otros visitantes pueden verlo. No uses datos reales.',
+      'Lo que crees se guarda solo en este navegador y se borra a los 7 días. No uses datos reales.',
       { exact: true },
     )
     await expect(title).toBeVisible()
     await expect(body).toBeVisible()
+    const titleBox = await title.boundingBox()
     const bodyBox = await body.boundingBox()
     const buttonBox = await demoButton(page).boundingBox()
+    expect(titleBox!.y + titleBox!.height).toBeLessThanOrEqual(bodyBox!.y)
     expect(bodyBox!.y + bodyBox!.height).toBeLessThanOrEqual(buttonBox!.y)
   })
 
