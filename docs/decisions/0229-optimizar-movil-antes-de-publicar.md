@@ -49,3 +49,4 @@ Medianas de cinco rondas alternadas en local, solo móvil. Las notas locales sal
 
 - El cambio de Nueva factura se retiró porque perdía toques: pulsar "Crédito" antes de que la sección se activara no hacía nada. Lo detectó `nueva-encabezado.spec.ts` (6 de 6 repeticiones fallan).
 - Facturas no puede llegar a 90 con estos retoques: sus datos están en el navegador (ADR 0225), el servidor no puede enviar la lista dibujada y Lighthouse calcula el contenido principal en 4,9 s. Con ese valor, el máximo ronda los 82 puntos (estimado).
+- En Vercel la nota de Facturas en móvil no cambió: 63 antes y después (mediana de cinco). El tiempo bloqueado bajó de 1.230 a 940 ms. Ver [`docs/lighthouse.md`](../lighthouse.md).

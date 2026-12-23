@@ -40,8 +40,8 @@ Out of scope: Redis, custom domain, real API, Lighthouse in CI.
 | T12 | Connect the screens, delete the routes and adapt the E2E tests | S3, S5 | 60 min | T11 | worker | done | ec1a8a1 |
 | T13 | Change the notice text in the design, the login and its test | S6 | 15 min | — | inline | done | aa74602 |
 | T14 | Optimize the mobile performance of Facturas and Nueva factura | S8 | 90 min | T7 (measured) | inline | done | PR #11 (14f5e0e) |
-| T7 | Lighthouse on the three pages and fixes | S3, S8 | 60 min | T6, T14 | inline | in progress | |
-| T8 | Record the demo GIF with a Playwright script | S10 | 40 min | T5 | inline | pending | |
+| T7 | Lighthouse on the three pages and fixes | S3, S8 | 60 min | T6, T14 | inline | done | PR #11 (47c8a1f) |
+| T8 | Record the demo GIF with a Playwright script | S10 | 40 min | T5 | inline | done | f06104c |
 | T9 | README in Spanish and English | S2, S9 | 40 min | T7, T8 | inline | pending | |
 | T10 | Publish: merge, check production and final Lighthouse | S1, S3, S4 | 30 min | T9 | inline + Ronald | pending | |
 
@@ -72,3 +72,4 @@ Notes for T6, T7 and T10:
 - **L14** (2026-12-23) — T7, median of three runs on the preview, mobile / desktop performance: login 96/100, Facturas 66/97, Nueva factura 76/96; accessibility and best practices 100. SEO lacked only the description, now added (100 on the local build). Production, still without localStorage, gives 67 and 77 on mobile, so the cause is older. A prototype (no hidden table on phones, media-query and idle hydration) did not help and was discarded. Ronald chose to optimize before publishing: T14 (ADR 0229).
 - **L15** (2026-12-23) — T14. L14 was wrong about the prototype: the machine was slower while measuring it. With alternated runs (local, mobile, median of five), not building the hidden table and pages on phones and a light skeleton take Facturas from 57 and 61 (two series) to 62. Hydrating the Nueva factura sections in parts gave 74 and 76 to 78, but lost taps made before a section was active (`nueva-encabezado.spec.ts`, 6 of 6), so it was removed. Facturas cannot reach 90 while its data lives in the browser. Ronald adjusted the goal: ADR 0230, S8 rewritten.
 - **L16** (2026-12-23) — T7: the yellow alert title of the "Vista previa" modal measured 3.86:1 in light mode (7.7:1 in dark), below AA. It now follows the login notice approved in L6: neutral text, yellow icon.
+- **L17** (2026-12-23) — T7 closed. Median of five runs on the preview of `47c8a1f`, mobile/desktop: login 94/100, Facturas 63/93, Nueva factura 75/99; the adjusted goal is met. The published version gives the same mobile scores, so T14 did not raise the Facturas score on Vercel; its blocked time went from 1,230 to 940 ms. Details in `docs/lighthouse.md`. SEO and the saved reports wait for the published URL (T10).
