@@ -35,11 +35,12 @@ Out of scope: Redis, custom domain, real API, Lighthouse in CI.
 | T3 | GitHub Actions workflow: checks on push, Chromium E2E on PR | S3, S7 | 30 min | T1 | inline | done | 4c0f7bd |
 | T4 | Design the demo notice in the login | S6 | 15 min | T1 | inline | done | 9b8f401 |
 | T5 | Demo notice in the login + E2E | S6 | 25 min | T4 | inline | done | 8c78d41 |
-| T6 | Connect Vercel and check the demo flow on the PR preview | S1, S3 | 40 min | T2, T3, T5, T11–T13 | inline + Ronald | in progress | |
+| T6 | Connect Vercel and check the demo flow on the PR preview | S1, S3 | 40 min | T2, T3, T5, T11–T13 | inline + Ronald | done | PR #11 (f4c2517) |
 | T11 | Keep the demo data in localStorage, with tests | S5 | 45 min | T6 (measured) | worker | done | 6c08d4d |
 | T12 | Connect the screens, delete the routes and adapt the E2E tests | S3, S5 | 60 min | T11 | worker | done | ec1a8a1 |
 | T13 | Change the notice text in the design, the login and its test | S6 | 15 min | — | inline | done | aa74602 |
-| T7 | Lighthouse on the three pages and fixes | S3, S8 | 60 min | T6 | inline | pending | |
+| T14 | Optimize the mobile performance of Facturas and Nueva factura | S8 | 90 min | T7 (measured) | inline | in progress | |
+| T7 | Lighthouse on the three pages and fixes | S3, S8 | 60 min | T6, T14 | inline | in progress | |
 | T8 | Record the demo GIF with a Playwright script | S10 | 40 min | T5 | inline | pending | |
 | T9 | README in Spanish and English | S2, S9 | 40 min | T7, T8 | inline | pending | |
 | T10 | Publish: merge, check production and final Lighthouse | S1, S3, S4 | 30 min | T9 | inline + Ronald | pending | |
@@ -67,3 +68,5 @@ Notes for T6, T7 and T10:
 - **L10** (2026-12-23) — Plan change approved by Ronald ("Si"): new S5 and S6, tasks T11–T13. His decisions, one at a time: one `apps/web/demo/` folder and delete the server routes (ADR 0226); 7 days, then start again (ADR 0227); notice with the 7-day term (ADR 0228).
 - **L11** (2026-12-23) — T11 and T13: one snapshot under `ecf:demo:v1`, read before every operation and saved only when it changed. New tests seen red first; lint, typecheck, 1,081 unit tests, the build and the 15 Chromium login tests pass. The login test checks again that the title sits above the text. Accepted limit: if the browser's storage is full, that tab goes on from memory and its next successful save replaces what other tabs saved.
 - **L12** (2026-12-23) — T12: the screens use the demo in the browser; the 10 routes and 9 files of `server/utils` are gone (the build has only the login route; the old paths redirect to the login), and the test hook is not in the build. On the local production build the same 11 visits (5 with one visitor, 3 rounds of two) lose no invoice; the Vercel preview is still to check in T6. lint, typecheck, 1,081 unit tests, 202 Chromium E2E and 69 Facturas E2E in Firefox pass (Firefox ran before the routes were deleted; WebKit not run). The new S5 E2E already passed before the change, because one dev server keeps its memory: it guards the behavior, it does not reproduce the Vercel fault.
+- **L13** (2026-12-23) — T6 closed: `f4c2517` pushed with Ronald's permission; Checks and Chromium E2E pass. On the Vercel preview the same 11 visits lose no invoice and show no errors, the notice has the new text, and three sample invoices open from another browser. Ronald turned Vercel Authentication off so the preview can be tested: turn it on again before Phase 3 brings real data. The native review of `ad6e05d..f4c2517` was approved with minor notes; one is fixed with T7: data created with the clock ahead now counts its 7 days from the corrected clock.
+- **L14** (2026-12-23) — T7, median of three runs on the preview, mobile / desktop performance: login 96/100, Facturas 66/97, Nueva factura 76/96; accessibility and best practices 100. SEO lacked only the description, now added (100 on the local build). Production, still without localStorage, gives 67 and 77 on mobile, so the cause is older. A prototype (no hidden table on phones, media-query and idle hydration) did not help and was discarded. Ronald chose to optimize before publishing: T14 (ADR 0229).
