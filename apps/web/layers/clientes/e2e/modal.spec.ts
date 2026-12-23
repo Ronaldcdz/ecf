@@ -3,13 +3,12 @@
  * S1, S2, S5, S6, S8, S10, S11). Written RED first: each test names the spec or ADR it proves.
  * The texts come from the approved design (T2).
  *
- * These tests use the real mock API. It keeps its clients in memory while the dev server runs,
- * and every test of this file shares that server, so each test uses its own document numbers
- * and names, and creates the clients it needs to edit through the API. No test edits a seed
- * client or depends on how many clients there are.
+ * These tests use the real demo data, kept in each test's own browser storage. Each test uses
+ * its own document numbers and names, and saves in the demo the clients it needs to edit.
  */
-import type { APIRequestContext, Locator, Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@nuxt/test-utils/playwright'
+import { routeDemo, seedDemo } from '../../../playwright/demo'
 import { signIn } from '../../../playwright/sign-in'
 
 test.beforeEach(async ({ context, baseURL }) => {
@@ -69,14 +68,10 @@ async function choose(page: Page, select: Locator, option: string) {
   await page.getByRole('option', { name: option, exact: true }).click()
 }
 
-/** Creates a client through the API, so a test can edit it. */
-async function createViaApi(
-  request: APIRequestContext,
-  data: Record<string, string>,
-) {
-  const response = await request.post('/api/clientes', { data })
-  expect(response.status()).toBe(201)
-  return (await response.json()) as { id: string; businessName: string }
+/** Saves a client in the demo before the page loads, so a test can edit it. */
+async function createStored(page: Page, data: Record<string, string>) {
+  const result = await seedDemo(page, ({ clientes }) => clientes.create(data))
+  expect(result.status).toBe(201)
 }
 
 test.describe('desktop', () => {
@@ -383,7 +378,7 @@ test.describe('desktop', () => {
     goto,
   }) => {
     let listCalls = 0
-    await page.route('**/api/clientes', (route) => {
+    await routeDemo(page, '**/api/clientes', (route) => {
       if (route.request().method() === 'GET') listCalls++
       return route.fallback()
     })
@@ -473,10 +468,9 @@ test.describe('desktop', () => {
   test('names the cédula when the repeated document is a cédula (S10)', async ({
     page,
     goto,
-    request,
   }) => {
     const cedula = newCedula()
-    await createViaApi(request, {
+    await createStored(page, {
       documentType: 'cedula',
       documentNumber: cedula,
       businessName: `Persona ${unique()}`,
@@ -498,7 +492,7 @@ test.describe('desktop', () => {
     page,
     goto,
   }) => {
-    await page.route('**/api/clientes', (route) =>
+    await routeDemo(page, '**/api/clientes', (route) =>
       route.request().method() === 'POST'
         ? route.fulfill({ status: 500, json: { message: 'boom' } })
         : route.fallback(),
@@ -522,7 +516,7 @@ test.describe('desktop', () => {
     page,
     goto,
   }) => {
-    await page.route('**/api/clientes', (route) =>
+    await routeDemo(page, '**/api/clientes', (route) =>
       route.request().method() === 'GET'
         ? route.fulfill({ json: [] })
         : route.fallback(),
@@ -540,11 +534,10 @@ test.describe('desktop', () => {
     test('"Editar" opens the modal with the data of the client, the document with its dashes (S8, S11)', async ({
       page,
       goto,
-      request,
     }) => {
       const cedula = newCedula()
       const name = `María Edición ${unique()}`
-      await createViaApi(request, {
+      await createStored(page, {
         documentType: 'cedula',
         documentNumber: cedula,
         businessName: name,
@@ -574,12 +567,11 @@ test.describe('desktop', () => {
     test('saves the changes: the row changes and moves to its new A to Z place, and the toast names the new razón social (S8, ADR 0117)', async ({
       page,
       goto,
-      request,
     }) => {
       const tag = unique()
       const oldName = `Cliente cambio ${tag}`
       const newName = `Zzz cambiado ${tag}`
-      await createViaApi(request, {
+      await createStored(page, {
         documentType: 'rnc',
         documentNumber: newRnc(),
         businessName: oldName,
@@ -602,10 +594,9 @@ test.describe('desktop', () => {
     test('keeping its own document is not a duplicate (S10, ADR 0092)', async ({
       page,
       goto,
-      request,
     }) => {
       const name = `Mismo documento ${unique()}`
-      await createViaApi(request, {
+      await createStored(page, {
         documentType: 'rnc',
         documentNumber: newRnc(),
         businessName: name,
@@ -623,10 +614,9 @@ test.describe('desktop', () => {
     test('taking another client’s document is rejected, and nothing changes (S10)', async ({
       page,
       goto,
-      request,
     }) => {
       const name = `Quiere otro documento ${unique()}`
-      await createViaApi(request, {
+      await createStored(page, {
         documentType: 'rnc',
         documentNumber: newRnc(),
         businessName: name,
@@ -647,10 +637,9 @@ test.describe('desktop', () => {
     test('changing the type of the document empties the number of the client being edited (ADR 0104)', async ({
       page,
       goto,
-      request,
     }) => {
       const name = `Cambia de tipo ${unique()}`
-      await createViaApi(request, {
+      await createStored(page, {
         documentType: 'rnc',
         documentNumber: newRnc(),
         businessName: name,
@@ -667,10 +656,9 @@ test.describe('desktop', () => {
     test('the provincia can be cleared, which also empties the municipio (S6)', async ({
       page,
       goto,
-      request,
     }) => {
       const name = `Quita provincia ${unique()}`
-      await createViaApi(request, {
+      await createStored(page, {
         documentType: 'rnc',
         documentNumber: newRnc(),
         businessName: name,
@@ -754,10 +742,9 @@ test.describe('mobile', () => {
   test('tapping a card opens the modal to edit that client (ADR 0105)', async ({
     page,
     goto,
-    request,
   }) => {
     const name = `Tarjeta ${unique()}`
-    await createViaApi(request, {
+    await createStored(page, {
       documentType: 'rnc',
       documentNumber: newRnc(),
       businessName: name,

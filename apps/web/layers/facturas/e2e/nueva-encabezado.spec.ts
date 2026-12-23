@@ -1,17 +1,18 @@
 /**
  * The header of "Nueva factura" (T7 of `odd/tasks/crear-factura-31-32.md`: S1, S4, S8, S15; ADRs 0049, 0050,
- * 0052, 0141, 0154). The client list is answered through Playwright, so the tests do not depend on the mock.
+ * 0052, 0141, 0154). The client list is answered with `routeDemo`, so the tests do not depend on the demo's data.
  */
 import { expect, test } from '@nuxt/test-utils/playwright'
+import { routeDemo, unrouteDemo } from '../../../playwright/demo'
 import { signIn } from '../../../playwright/sign-in'
-import { SEED_CLIENTES } from '../../../server/utils/clientes-seed'
+import { SEED_CLIENTES } from '../../../demo/clientes-seed'
 
 const CLIENTES_URL = '**/api/clientes'
 const FIRST = SEED_CLIENTES[0]!
 
 test.beforeEach(async ({ context, baseURL, page }) => {
   await signIn(context, baseURL)
-  await page.route(CLIENTES_URL, (route) =>
+  await routeDemo(page, CLIENTES_URL, (route) =>
     route.fulfill({ json: SEED_CLIENTES }),
   )
 })
@@ -103,7 +104,7 @@ test('shows an error with "Reintentar" when the clients cannot load (S15, ADR 01
   page,
   goto,
 }) => {
-  await page.route(CLIENTES_URL, (route) =>
+  await routeDemo(page, CLIENTES_URL, (route) =>
     route.fulfill({ status: 500, json: {} }),
   )
   await goto('/facturas/nueva', { waitUntil: 'hydration' })
@@ -111,8 +112,8 @@ test('shows an error with "Reintentar" when the clients cannot load (S15, ADR 01
   await expect(
     page.getByRole('alert').getByText('No se pudieron cargar los clientes'),
   ).toBeVisible()
-  await page.unroute(CLIENTES_URL)
-  await page.route(CLIENTES_URL, (route) =>
+  await unrouteDemo(page, CLIENTES_URL)
+  await routeDemo(page, CLIENTES_URL, (route) =>
     route.fulfill({ json: SEED_CLIENTES }),
   )
   await page.getByRole('button', { name: 'Reintentar' }).click()

@@ -1,0 +1,35 @@
+{
+  "title": "Aviso de demo en el login",
+  "brief": "Notice in the login, next to the demo button: demo data can be erased and other visitors can see it.",
+  "feature": "odd/tasks/publicar-demo-mvp.md",
+  "artboards": [
+    {
+      "file": "01-alerta.html",
+      "title": "A · Alerta encima del botón demo",
+      "tradeoff": "Read before pressing the button; the card is 56 px taller than B",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-texto.html",
+      "title": "B · Texto debajo del botón demo",
+      "tradeoff": "Quieter and shorter; easy to miss, and it comes after the button",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-alerta-movil.html",
+      "title": "A · Alerta, móvil",
+      "tradeoff": "Same alert on a phone",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "file": "04-alerta-claro.html",
+      "title": "A · Alerta, modo claro",
+      "tradeoff": "Same alert in light mode",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}

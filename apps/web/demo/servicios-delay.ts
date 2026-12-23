@@ -1,0 +1,8 @@
+// Simulated server delay, so the list shows its skeleton and the form its loading state.
+// Same 600 ms as clientes and the login route (S13, ADR 0131). It lives only in the demo
+// mock and disappears when the real API is connected.
+export const SERVICIOS_DELAY_MS = 600
+
+export function simulateServiciosDelay(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, SERVICIOS_DELAY_MS))
+}

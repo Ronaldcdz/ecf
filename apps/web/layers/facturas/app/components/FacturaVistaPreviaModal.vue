@@ -48,13 +48,15 @@ function print() {
     </template>
 
     <template #body>
+      <!-- Neutral text with a yellow icon, like the login notice: yellow text is below WCAG AA in light mode. -->
       <UAlert
         v-if="notice"
         class="mx-auto mb-3 max-w-204 sm:mb-6"
-        color="warning"
+        color="neutral"
         variant="subtle"
         icon="i-lucide-triangle-alert"
         :title="notice"
+        :ui="{ icon: 'text-warning' }"
       />
       <FacturaVisor v-if="document" :document="document" />
     </template>

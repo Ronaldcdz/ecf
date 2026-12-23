@@ -38,6 +38,32 @@ test.describe('login page', () => {
     await expect(demoButton(page)).toBeVisible()
   })
 
+  // odd/tasks/publicar-demo-mvp.md S6 (ADRs 0216, 0228): read before pressing the demo button.
+  test('warns that the demo data is simulated, above the demo button', async ({
+    page,
+  }) => {
+    const title = page.getByText('Demo con datos simulados', { exact: true })
+    const body = page.getByText(
+      'Lo que crees se guarda solo en este navegador y se borra a los 7 días. No uses datos reales.',
+      { exact: true },
+    )
+    await expect(title).toBeVisible()
+    await expect(body).toBeVisible()
+    const titleBox = await title.boundingBox()
+    const bodyBox = await body.boundingBox()
+    const buttonBox = await demoButton(page).boundingBox()
+    expect(titleBox!.y + titleBox!.height).toBeLessThanOrEqual(bodyBox!.y)
+    expect(bodyBox!.y + bodyBox!.height).toBeLessThanOrEqual(buttonBox!.y)
+  })
+
+  // S8 of the same document: without it, Lighthouse's SEO score stays below the goal.
+  test('has a description for search engines', async ({ page }) => {
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      'content',
+      'Demo para emitir y gestionar facturas electrónicas (e-CF) en República Dominicana, con datos simulados.',
+    )
+  })
+
   test('an empty form shows an error under each field (S2)', async ({
     page,
   }) => {

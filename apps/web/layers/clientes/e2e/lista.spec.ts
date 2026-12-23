@@ -1,27 +1,30 @@
 /**
  * The clients list page (T7 of `odd/tasks/gestion-de-clientes.md`: S1, S3, S7, S14).
  * Written RED first: each test names the spec or ADR it proves.
- * The texts come from the approved design (T2). The mock API answers the 20 seed clients
+ * The texts come from the approved design (T2). The demo answers the 20 seed clients
  * (ADR 0098) after 600 ms (ADR 0116); where a test needs another answer, it replaces the
- * response of `GET /api/clientes` with Playwright's `page.route`.
+ * answer of `GET /api/clientes` with `routeDemo`.
  */
-import type { Page, Route } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { expect, test } from '@nuxt/test-utils/playwright'
+import {
+  routeDemo,
+  unrouteDemo,
+  type DemoRoute,
+} from '../../../playwright/demo'
 import { signIn } from '../../../playwright/sign-in'
-import { SEED_CLIENTES } from '../../../server/utils/clientes-seed'
+import { SEED_CLIENTES } from '../../../demo/clientes-seed'
 
-// The mock API keeps its clients in memory while the dev server runs, and the modal tests create
-// and edit clients on that same server. So these tests do not depend on the mock's state: the
-// list route answers the seed (ADR 0098) through Playwright, and each test that needs another
-// answer registers its own route, which Playwright tries first.
-const answerSeed = (route: Route) =>
+// The list is answered with the seed (ADR 0098) here, without the demo's delay or its saved data.
+// A test that needs another answer registers its own handler, which is tried first.
+const answerSeed = (route: DemoRoute) =>
   route.request().method() === 'GET'
     ? route.fulfill({ json: SEED_CLIENTES })
     : route.fallback()
 
 test.beforeEach(async ({ context, baseURL, page }) => {
   await signIn(context, baseURL)
-  await page.route(LIST_URL, answerSeed)
+  await routeDemo(page, LIST_URL, answerSeed)
 })
 
 const LIST_URL = '**/api/clientes'
@@ -42,7 +45,7 @@ const provinceFilter = (page: Page) =>
 function holdList(page: Page) {
   let release: () => void = () => {}
   const released = new Promise<void>((resolve) => (release = resolve))
-  const ready = page.route(LIST_URL, async (route: Route) => {
+  const ready = routeDemo(page, LIST_URL, async (route: DemoRoute) => {
     await released
     await route.fallback() // the seed answer of `beforeEach`
   })
@@ -240,7 +243,7 @@ test.describe('desktop', () => {
     page,
     goto,
   }) => {
-    await page.route(LIST_URL, (route) => route.fulfill({ json: [] }))
+    await routeDemo(page, LIST_URL, (route) => route.fulfill({ json: [] }))
     await goto('/clientes', { waitUntil: 'hydration' })
 
     await expect(page.getByText('Aún no tienes clientes')).toBeVisible()
@@ -258,9 +261,9 @@ test.describe('desktop', () => {
     page,
     goto,
   }) => {
-    const failing = (route: Route) =>
+    const failing = (route: DemoRoute) =>
       route.fulfill({ status: 500, json: { message: 'boom' } })
-    await page.route(LIST_URL, failing)
+    await routeDemo(page, LIST_URL, failing)
     await goto('/clientes', { waitUntil: 'hydration' })
 
     const alert = page.getByRole('alert')
@@ -271,7 +274,7 @@ test.describe('desktop', () => {
     await expect(page.getByRole('table')).toHaveCount(0)
 
     // The server comes back: the same page, with no reload, shows the list.
-    await page.unroute(LIST_URL, failing)
+    await unrouteDemo(page, LIST_URL, failing)
     await alert.getByRole('button', { name: 'Reintentar' }).click()
 
     await expect(page.getByRole('table')).toBeVisible()
@@ -284,7 +287,7 @@ test.describe('desktop', () => {
     goto,
   }) => {
     let calls = 0
-    await page.route(LIST_URL, async (route) => {
+    await routeDemo(page, LIST_URL, async (route) => {
       calls++
       await route.fallback() // the seed answer of `beforeEach`
     })

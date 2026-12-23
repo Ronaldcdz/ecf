@@ -1,7 +1,7 @@
 # 0115 — La lógica del mock de clientes vive en `server/utils`
 
 - **Fecha:** 2026-11-30
-- **Estado:** aceptada
+- **Estado:** sustituida por [0226](0226-carpeta-demo-en-web.md)
 - **Decidido por:** Ronald Cadiz
 - **Referencias:** `odd/tasks/gestion-de-clientes.md` (S12, S13, L7); [0098](0098-mock-en-memoria-con-clientes-de-ejemplo.md); tarea de Notion "T5 Mock routes /api/clientes + 20 seed clients + duplicate check + tests"
 

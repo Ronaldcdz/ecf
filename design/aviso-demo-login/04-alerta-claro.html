@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A · Alerta, modo claro</title>
+    <style>
+      /* Values of the tokens in apps/web/layers/base/app/assets/css/main.css and the Nuxt UI component classes. */
+      :root {
+        color-scheme: light;
+        --bg: #ffffff;
+        --card: #f8f9f7;
+        --ring: #e2e5e9;
+        --field: #ffffff;
+        --fring: #d0d5db;
+        --hi: #1c1c1c;
+        --text: #37414c;
+        --muted: #49535f;
+        --primary: #247ba0;
+        --onp: #ffffff;
+        --warn: oklch(55.4% 0.135 66.442);
+        --alert: #f5f6f3;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font:
+          400 16px/1.5 'Work Sans',
+          ui-sans-serif,
+          system-ui,
+          sans-serif;
+      }
+      :focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+      }
+      main {
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .card {
+        width: 100%;
+        max-width: 400px;
+        background: var(--card);
+        border-radius: 16px;
+        box-shadow: 0 0 0 1px var(--ring);
+        padding: 16px;
+      }
+      .inner {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        padding: 8px;
+      }
+      header {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .brand {
+        font-size: 18px;
+        line-height: 28px;
+        font-weight: 700;
+        color: var(--hi);
+      }
+      h1 {
+        font-size: 24px;
+        line-height: 32px;
+        font-weight: 600;
+        color: var(--hi);
+      }
+      .lead,
+      .help {
+        font-size: 14px;
+        line-height: 20px;
+        color: var(--muted);
+      }
+      form {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      label {
+        display: block;
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 500;
+        margin-bottom: 4px;
+      }
+      input {
+        width: 100%;
+        font: inherit;
+        color: var(--hi);
+        background: var(--field);
+        border: 0;
+        border-radius: 12px;
+        padding: 8px 12px;
+        box-shadow: inset 0 0 0 1px var(--fring);
+      }
+      input::placeholder {
+        color: var(--muted);
+        opacity: 1;
+      }
+      .btn {
+        width: 100%;
+        font-family: inherit;
+        font-size: 16px;
+        line-height: 24px;
+        font-weight: 500;
+        border: 0;
+        border-radius: 12px;
+        padding: 8px 12px;
+        cursor: pointer;
+      }
+      .solid {
+        background: var(--primary);
+        color: var(--onp);
+      }
+      .outline {
+        background: var(--field);
+        color: var(--text);
+        box-shadow: inset 0 0 0 1px var(--fring);
+      }
+      .demo {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .or {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 500;
+      }
+      .or::before,
+      .or::after {
+        content: '';
+        flex: 1;
+        border-top: 1px solid var(--ring);
+      }
+      .help {
+        text-align: center;
+      }
+      .alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 16px;
+        border-radius: 16px;
+        color: var(--hi);
+        background: var(--alert);
+        box-shadow: inset 0 0 0 1px var(--fring);
+      }
+      .icon {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        color: var(--warn);
+      }
+      .alert-title {
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 500;
+      }
+      .alert-text {
+        font-size: 14px;
+        line-height: 20px;
+        margin-top: 4px;
+        opacity: 0.9;
+      }
+      @media (min-width: 640px) {
+        main {
+          padding: 32px;
+        }
+        .card {
+          padding: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="card">
+        <div class="inner">
+          <header>
+            <span class="brand">FacturaRD</span>
+            <h1>Iniciar sesión</h1>
+            <p class="lead">
+              Entra para emitir y revisar tus facturas electrónicas.
+            </p>
+          </header>
+          <form onsubmit="return false">
+            <div>
+              <label for="email">Correo</label
+              ><input
+                id="email"
+                type="email"
+                autocomplete="email"
+                placeholder="tu@correo.com"
+              />
+            </div>
+            <div>
+              <label for="password">Contraseña</label
+              ><input
+                id="password"
+                type="password"
+                autocomplete="current-password"
+              />
+            </div>
+            <button class="btn solid">Entrar</button>
+          </form>
+          <div class="demo">
+            <div class="or">o</div>
+            <div class="alert">
+              <svg
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="m21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4m0 4h.01"
+                />
+              </svg>
+              <div>
+                <p class="alert-title">Demo con datos simulados</p>
+                <p class="alert-text">
+                  Lo que crees se guarda solo en este navegador y se borra a los
+                  7 días. No uses datos reales.
+                </p>
+              </div>
+            </div>
+            <button type="button" class="btn outline">Entrar como demo</button>
+            <p class="help">Rellena el formulario con una cuenta de prueba.</p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

@@ -1,7 +1,7 @@
 # 0131 — Mock de servicios igual que el de clientes
 
 - **Fecha:** 2026-12-03
-- **Estado:** aceptada
+- **Estado:** aceptada; dónde viven la lógica y los datos fue sustituido por [0225](0225-datos-de-la-demo-en-localstorage.md) y [0226](0226-carpeta-demo-en-web.md)
 - **Decidido por:** Ronald Cadiz
 - **Referencias:** `odd/tasks/gestion-de-servicios.md` (S13, L1); [0097](0097-un-solo-esquema-para-crear-y-editar.md), [0098](0098-mock-en-memoria-con-clientes-de-ejemplo.md), [0115](0115-logica-del-mock-de-clientes-en-server-utils.md), [0116](0116-retraso-de-600-ms-en-las-rutas-de-clientes.md); tarea de Notion "T1 Register decisions as ADRs"
 

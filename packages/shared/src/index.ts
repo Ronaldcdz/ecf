@@ -118,6 +118,8 @@ export type {
   LineDiscount,
   TaxedRateCode,
 } from './facturas/totales'
+export { DEMO_SNAPSHOT_VERSION, demoSnapshotSchema } from './demo/snapshot'
+export type { DemoSnapshot } from './demo/snapshot'
 export {
   errorMessageSchema,
   validationErrorsByPath,

@@ -16,13 +16,15 @@ flowchart TB
         componentes["Componentes"]
         composables["Composables"]
         clienteApi["Cliente API tipado"]
-        mock["Server routes de Nuxt<br/>(mock)"]
+        demo["<b>demo</b><br/>Mock en el navegador<br/>(localStorage)"]
+        login["Server route<br/>de login (mock)"]
 
         features -->|"usan"| base
         features -->|"Cada feature contiene"| componentes
         componentes --> composables
         composables --> clienteApi
-        clienteApi --> mock
+        clienteApi -->|"clientes, servicios, facturas"| demo
+        clienteApi -->|"auth"| login
     end
 
     shared["<b>packages/shared</b><br/>Tipos y esquemas Zod"]

@@ -32,7 +32,7 @@ Motivo legal: la Ley 32-23 obliga al negocio a emitir e-CF. Hasta la salida a pr
 
 ## Pantallas del MVP frontend (demo del 13 dic)
 
-Todas usan datos simulados (server routes de Nuxt). Salen de las historias de las Fases 1 y 2:
+Todas usan datos simulados, guardados en el navegador (`apps/web/demo/`); el login usa una server route de Nuxt. Salen de las historias de las Fases 1 y 2:
 
 | Pantalla | Historia en Notion |
 |---|---|

@@ -5,16 +5,17 @@
  */
 import type { Page } from '@playwright/test'
 import { expect, test } from '@nuxt/test-utils/playwright'
+import { routeDemo } from '../../../playwright/demo'
 import { signIn } from '../../../playwright/sign-in'
-import { SEED_CLIENTES } from '../../../server/utils/clientes-seed'
-import { SEED_SERVICIOS } from '../../../server/utils/servicios-seed'
+import { SEED_CLIENTES } from '../../../demo/clientes-seed'
+import { SEED_SERVICIOS } from '../../../demo/servicios-seed'
 
 const FIRST = SEED_CLIENTES[0]!
 
 test.beforeEach(async ({ context, baseURL, page }) => {
   await signIn(context, baseURL)
-  await page.route('**/api/clientes', (route) => route.fulfill({ json: SEED_CLIENTES }))
-  await page.route('**/api/servicios', (route) => route.fulfill({ json: SEED_SERVICIOS }))
+  await routeDemo(page, '**/api/clientes', (route) => route.fulfill({ json: SEED_CLIENTES }))
+  await routeDemo(page, '**/api/servicios', (route) => route.fulfill({ json: SEED_SERVICIOS }))
   // `window.print()` would block the headless browser; count the calls instead.
   await page.addInitScript(() => {
     const counter = { calls: 0 }
@@ -127,6 +128,11 @@ test('the modal says how many incomplete lines are not on the sheet (ADR 0212)',
   await rows.nth(1).getByRole('textbox', { name: 'Precio sin ITBIS' }).fill('500')
   await openPreview(page)
   await expect(dialog(page).getByText('1 línea incompleta no se muestra.')).toBeVisible()
+  // Only the icon is yellow: yellow text on its own tint is below WCAG AA in light mode.
+  const notice = dialog(page).locator('[data-slot="root"]', { hasText: '1 línea incompleta' }).last()
+  await expect(notice.locator('[data-slot="icon"]')).toHaveClass(/text-warning/)
+  await expect(notice.locator('[data-slot="title"]')).not.toHaveClass(/text-warning/)
+  await expect(notice).not.toHaveClass(/text-warning/)
   // The notice belongs to the modal, not to the sheet, so it is never printed.
   await expect(sheet(page).getByText('no se muestra')).toHaveCount(0)
   await expect(

@@ -1,6 +1,7 @@
 /**
- * useFacturasList wires the URL to the list (listado S5, S10; ADRs 0158, 0166, 0167). `useState`, `useRoute`,
- * `useRouter` and `$fetch` are Nuxt auto-imports, so in plain Vitest they are globals the test replaces.
+ * useFacturasList wires the URL to the list (listado S5, S10; ADRs 0158, 0166, 0167). `useState`, `useRoute`
+ * and `useRouter` are Nuxt auto-imports, so in plain Vitest they are globals the test replaces; the
+ * demo fetcher, which the request module calls, is a mocked module.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, reactive, ref } from 'vue'
@@ -8,11 +9,13 @@ import type { Ref } from 'vue'
 import type { InvoiceList } from '@ecf/shared'
 import { useFacturasList } from './useFacturasList'
 
+const fetchMock = vi.hoisted(() => vi.fn())
+vi.mock('../../../../demo/demo-fetcher', () => ({ demoFetcher: fetchMock }))
+
 const LIST: InvoiceList = { items: [], total: 4, totalUnfiltered: 9 }
 
 let route: { query: Record<string, unknown> }
 let push: ReturnType<typeof vi.fn>
-let fetchMock: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
   const store = new Map<string, Ref<unknown>>()
@@ -28,8 +31,7 @@ beforeEach(() => {
   })
   vi.stubGlobal('useRoute', () => route)
   vi.stubGlobal('useRouter', () => ({ push }))
-  fetchMock = vi.fn(() => Promise.resolve(LIST))
-  vi.stubGlobal('$fetch', fetchMock)
+  fetchMock.mockReset().mockResolvedValue(LIST)
 })
 
 afterEach(() => {
