@@ -15,7 +15,9 @@ El ADR 0218 fija 90 o más en Lighthouse y dice que Ronald decide con los datos 
 | Facturas | 66 | 97 |
 | Nueva factura | 76 | 96 |
 
-Accesibilidad y buenas prácticas dan 100 en las tres. La versión publicada, anterior a localStorage, saca 67 y 77 en móvil: la lentitud ya existía. Un primer prototipo (no montar la tabla oculta y activar el formulario por partes) no mejoró el resultado.
+Accesibilidad y buenas prácticas dan 100 en las tres. La versión publicada, anterior a localStorage, saca 67 y 77 en móvil: la lentitud ya existía. Un primer prototipo (no montar la tabla oculta y activar el formulario por partes) parecía no mejorar el resultado.
+
+**Corrección (2026-12-23):** esa comparación no era fiable, porque el equipo iba más lento al medir el prototipo. Ronald decidió con ese dato delante. Medido después alternando las versiones, sí hay una mejora, pero pequeña (ver Resultado).
 
 ## Opciones consideradas
 
@@ -35,3 +37,15 @@ Ronald eligió esta opción en lugar de la recomendada por Claude (la 1) y no a�
 
 - La T7 se cierra con una medición nueva, después de la T14.
 - Si tras la T14 el móvil sigue por debajo de 90, Ronald vuelve a decidir con los datos.
+
+## Resultado de la T14
+
+Medianas de cinco rondas alternadas en local, solo móvil. Las notas locales salen más bajas que en Vercel.
+
+| Cambio | Antes | Después | Estado |
+|---|---|---|---|
+| Facturas: no construir en el teléfono la tabla ni la paginación ocultas, y barras de carga ligeras | 57 y 61 (dos series) | 62 y 62 | se queda |
+| Nueva factura: activar por partes las secciones y los modales | 74 y 76 (dos series) | 78 y 78 | retirado |
+
+- El cambio de Nueva factura se retiró porque perdía toques: pulsar "Crédito" antes de que la sección se activara no hacía nada. Lo detectó `nueva-encabezado.spec.ts` (6 de 6 repeticiones fallan).
+- Facturas no puede llegar a 90 con estos retoques: sus datos están en el navegador (ADR 0225), el servidor no puede enviar la lista dibujada y Lighthouse calcula el contenido principal en 4,9 s. Con ese valor, el máximo ronda los 82 puntos (estimado).

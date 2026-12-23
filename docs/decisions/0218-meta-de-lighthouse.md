@@ -1,7 +1,7 @@
 # 0218 — Lighthouse: 90 o más en tres pantallas, en móvil y escritorio
 
 - **Fecha:** 2026-12-22
-- **Estado:** aceptada
+- **Estado:** aceptada; la meta de rendimiento en móvil fue sustituida por [0230](0230-meta-de-lighthouse-ajustada.md)
 - **Decidido por:** Ronald Cadiz
 - **Referencias:** `odd/tasks/publicar-demo-mvp.md` (S8, Decisión 4); tarea de Notion "T1 Register decisions as ADRs (0215–0223)"
 
