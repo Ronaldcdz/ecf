@@ -20,6 +20,18 @@ A web app to issue and manage electronic tax receipts (e-CF) for the DGII, the t
 - **Invoice list** with filters and pagination.
 - **Clients** with a business (RNC) or personal (cédula) ID, and **services** with their ITBIS rate.
 
+## Screenshots
+
+| Invoices | Clients |
+|---|---|
+| ![Invoice list on desktop, with filters, totals and statuses](docs/demo/facturas-escritorio.png) | ![Client list on desktop, with ID, email and province](docs/demo/clientes-escritorio.png) |
+
+On a phone:
+
+| Invoices | Accepted invoice | New invoice |
+|---|---|---|
+| ![Invoice list on a phone, as cards](docs/demo/facturas-movil.png) | ![Accepted invoice on a phone, with the document](docs/demo/factura-movil.png) | ![New invoice form on a phone](docs/demo/nueva-factura-movil.png) |
+
 ## Project status
 
 The frontend is complete, with simulated data. The backend, the integration with an authorized e-CF provider and the PDF with a QR code are the next phase. Production is planned for March 1, 2027. See the [scope](docs/alcance.md) (in Spanish) for details.

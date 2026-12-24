@@ -80,7 +80,7 @@ const dueDate = computed<CalendarDate | undefined>({
         </div>
       </UFormField>
 
-      <div class="grid gap-4 sm:grid-cols-2">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <UFormField name="paymentMethod">
           <template #label>
             Forma de pago <span class="font-normal text-muted">(opcional)</span>

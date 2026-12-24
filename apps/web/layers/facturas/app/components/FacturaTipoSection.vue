@@ -50,7 +50,7 @@ const date = computed<CalendarDate | undefined>({
         />
       </UFormField>
 
-      <div class="grid gap-4 sm:grid-cols-2">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <UFormField
           name="issueDate"
           label="Fecha de emisión"

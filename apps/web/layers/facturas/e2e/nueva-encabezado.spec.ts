@@ -121,3 +121,30 @@ test('shows an error with "Reintentar" when the clients cannot load (S15, ADR 01
     page.getByPlaceholder('Buscar por nombre, RNC o cédula'),
   ).toBeVisible()
 })
+
+test('keeps the type and payment fields inside their cards on a narrow phone', async ({
+  page,
+  goto,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await goto('/facturas/nueva', { waitUntil: 'hydration' })
+
+  const type = page.getByRole('region', { name: 'Tipo de comprobante' })
+  const typeBox = (await type.boundingBox())!
+  for (const field of [
+    type.getByRole('button', { name: 'Abrir calendario' }),
+    type.getByRole('combobox', { name: 'Tipo de ingreso' }),
+  ]) {
+    const box = (await field.boundingBox())!
+    expect(box.x + box.width).toBeLessThan(typeBox.x + typeBox.width)
+  }
+
+  const method = page.getByRole('combobox', { name: /Forma de pago/ })
+  const { width } = (await method.boundingBox())!
+  await method.click()
+  await page
+    .getByRole('option', { name: 'Cheque, transferencia o depósito' })
+    .click()
+  await expect(method).toContainText('Cheque, transferencia o depósito')
+  expect((await method.boundingBox())!.width).toBe(width)
+})

@@ -20,6 +20,18 @@ Aplicación web para emitir y gestionar comprobantes fiscales electrónicos (e-C
 - **Listado** de facturas con filtros y paginación.
 - **Clientes** con RNC o cédula y **servicios** con su tasa de ITBIS.
 
+## Capturas
+
+| Facturas | Clientes |
+|---|---|
+| ![Listado de facturas en escritorio, con filtros, totales y estados](docs/demo/facturas-escritorio.png) | ![Listado de clientes en escritorio, con documento, correo y provincia](docs/demo/clientes-escritorio.png) |
+
+En el teléfono:
+
+| Facturas | Factura aceptada | Nueva factura |
+|---|---|---|
+| ![Listado de facturas en el teléfono, en tarjetas](docs/demo/facturas-movil.png) | ![Factura aceptada en el teléfono, con el documento](docs/demo/factura-movil.png) | ![Formulario de nueva factura en el teléfono](docs/demo/nueva-factura-movil.png) |
+
 ## Estado del proyecto
 
 El frontend está completo con datos simulados. El backend, la integración con un proveedor autorizado de e-CF y el PDF con código QR son la siguiente fase. La salida a producción está prevista para el 1 de marzo de 2027. Más detalle en el [alcance](docs/alcance.md).
